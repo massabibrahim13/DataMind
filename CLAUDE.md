@@ -115,18 +115,22 @@ Ask before any major architectural change.
 
 ## Commands
 
-Defined in M0 when `package.json` exists. Planned:
+Defined in M0 Part B. Use the npm cache on D: (`npm_config_cache=d:/Projects/DataMind/.cache/npm`).
 
-- `npm run dev`
-- `npm run build`
-- `npm run serve:dist`: serves `dist/` with `public/_headers` applied. Use it for E2E
-  instead of `vite preview`, which ignores `_headers`.
-- `npm test`
-- `npm run test:browser`
-- `npm run e2e`
-- `npm run eval`
-- `npm run bench`
-- `uv run python tests/oracle/generate.py`
+- `npm run dev`: Vite dev server. It has no CSP: test CSP behaviour on the built output only.
+- `npm run build`: vendors and hash-checks the parquet extension, runs `vite build`, then fails if
+  any `dist/` file reaches 24 MiB.
+- `npm run serve:dist`: serves `dist/` with `public/_headers` applied, the Pages SPA fallback, and
+  `--report-csp` for a local CSP report collector. Use it for E2E instead of `vite preview`,
+  which ignores `_headers`.
+- `npm run typecheck` (TypeScript 7), `npm run lint` (`biome ci`), `npm run format`.
+- `npm test`: Vitest unit tests (Node).
+- `npm run e2e`: Playwright smoke test on the build. It starts `serve:dist` itself, uses the
+  installed Edge locally, and targets a deployment when `DM_BASE_URL` is set.
+- Build scripts are `.ts` files run directly by Node 24 (`node scripts/x.ts`), so keep them to
+  erasable TypeScript syntax.
+- Planned: `npm run test:browser`, `npm run eval`, `npm run bench`,
+  `uv run python tests/oracle/generate.py`.
 
 ## Environment (Windows 11 dev laptop)
 

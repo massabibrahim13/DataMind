@@ -57,8 +57,8 @@ Not covered by the spikes, so carried as open items:
 #### Part B — Foundations (scope for implementation)
 
 1. **Repository.** `git init`, an audit of every file for secrets, personal data, datasets and
-   model files, then the public GitHub repo `datamind` (the user approved creating and pushing on
-   2026-12-15).
+   model files, then the public GitHub repo [`massabibrahim13/DataMind`](https://github.com/massabibrahim13/DataMind)
+   (created by the user on 2026-12-15; the user approved pushing).
    - The first commit goes on `main`, because a new repository needs a default branch. It holds
      the docs, `.gitignore`, a README, and the spike harness with its result JSON.
    - All later work goes on feature branches merged through pull requests, which also gives each
@@ -84,11 +84,11 @@ Not covered by the spikes, so carried as open items:
      - sets `custom_extension_repository` to the same origin
      - times out **every** load stage, since M0 showed a CSP block can hang silently
      - sends progress events
-   - `scripts/vendor-duckdb-ext.mjs`: at build time it fetches the parquet extension for the
+   - `scripts/vendor-duckdb-ext.ts`: at build time it fetches the parquet extension for the
      pinned DuckDB version and **fails the build** on a SHA-256 mismatch.
 5. **Headers.** `public/_headers` with the exact CSP from ARCHITECTURE §10.1, minus
    `style-src 'unsafe-inline'` if the shell runs without it.
-   - `scripts/serve-dist.mjs` serves `dist/` with the `_headers` applied, for local E2E runs.
+   - `scripts/serve-dist.ts` serves `dist/` with the `_headers` applied, for local E2E runs.
      `vite preview` does not apply `_headers`.
 6. **Tests.**
    - Unit tests: the loader's stage timeouts, and parsing of `_headers`.
@@ -105,7 +105,7 @@ Not covered by the spikes, so carried as open items:
 8. **Deployment.** The user creates the Cloudflare Pages project **`datamind-analytics`**
    (checking that the slug is available) and connects the GitHub repo (production = `main`,
    previews for PRs). Pages settings are build command `npm ci && npm run build`, output `dist`,
-   and the `NODE_VERSION` env var.
+   and the env vars `NODE_VERSION=24.19.0` and `SKIP_DEPENDENCY_INSTALL=1` (ARCHITECTURE §11).
 9. **Verification on the real origin.**
    - Run the Playwright smoke test against the preview URL and the production URL: headers
      present, engine ready under the enforced CSP (cold and warm), parquet extension loaded,
@@ -113,6 +113,21 @@ Not covered by the spikes, so carried as open items:
    - Repeat it manually in Edge on this laptop.
 10. **Docs.** ROADMAP status, DECISIONS (TS version, pages.dev measurements), and the
     `CLAUDE.md` commands.
+
+**Progress (2026-12-15)**
+
+| Step | State | Evidence |
+|---|---|---|
+| 1 Repository | **Done.** Audit clean (no secrets, emails, names, machine name, user paths, datasets or model files). First commit `0a589d9` on `main`, 67 files, no-reply author, MIT (OD-13). | GitHub API: author linked to the account, license detected |
+| 2 Scaffold | **Done** on branch `m0b/foundations`. TypeScript 7.0.2 (OD-2). | `tsc --noEmit`, `biome ci` |
+| 3 App shell | **Done.** 8 sections, honest unbuilt states, theme menu, engine status | E2E, screenshots in both themes |
+| 4 Engine loader | **Done**, plus the ADR-019 no-service-worker fallback, a hard-reload claim path, and an explicit download stage for clear SRI errors | 55 unit tests; E2E cold, warm, hard reload, fallback, tampered file |
+| 5 Headers | **Done.** Exact §10.1 policy. `'unsafe-inline'` kept for styles, measured (OD-11) | Unit test against §10.1; E2E header checks, including a deep link |
+| 6 Tests | **Done.** Local: 8 E2E tests, zero CSP violations, request allowlist (our origin plus the pinned engine path only) | `npm run e2e` |
+| 7 CI | **Written** (`.github/workflows/ci.yml`); first run happens on push | — |
+| 8 Deployment | **Waiting for the user**: create the Pages project and connect the repo | — |
+| 9 Real-origin verification | Pending step 8 (`DM_BASE_URL=… npm run e2e`) | — |
+| 10 Docs | Updated for steps 1–7; pages.dev numbers pending | — |
 
 **Exit criteria**
 
