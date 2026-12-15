@@ -534,6 +534,10 @@ build.
   .contents .hidden .table .resize .rounded .ordinal .shadow .ring .filter .transition .ease-out
   .paused`. None appears as a standalone class token in `src/` or `index.html`, so docs and other
   repository files alone had produced them.
+- **Confirmed on Cloudflare.** The docs-only commit `5bb70f7` deployed as `f89c6140` with every
+  served file identical to the `07f227d` deployment (`828509f6`). All 23 responses had the same
+  status and SHA-256: `index.html`, every JS chunk, the CSS, both fonts, the DuckDB worker,
+  `sw.js`, `theme-init.js`, the favicon, the 404 page and the parquet extension.
 - Builds are reproducible on one platform, but not byte-identical across platforms. The Windows
   build and Cloudflare's Linux build of `07f227d` have the same class selectors. Their colour
   fallbacks generated from the `oklch` tokens differ in the last decimal places (for example
