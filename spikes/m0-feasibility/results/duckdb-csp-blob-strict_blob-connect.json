@@ -1,0 +1,89 @@
+{
+  "experiment": "duckdb-csp-blob-strict_blob-connect",
+  "at": "2026-12-14T19:06:38.473Z",
+  "headless": true,
+  "policy": "strict+blob-connect",
+  "cspMode": "enforce",
+  "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/ blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /__csp",
+  "browser": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "brands": [
+      "Microsoft Edge 159.0.4402.55",
+      "Not/A)Brand 8.0.0.0",
+      "Chromium 159.0.8154.59"
+    ],
+    "platformVersion": "19.0.0"
+  },
+  "memory": null,
+  "network": {
+    "hosts": {
+      "localhost:4173": 4,
+      "cdn.jsdelivr.net": 1
+    },
+    "failed": [],
+    "redirects": []
+  },
+  "cspReports": [],
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "page": {
+    "results": {
+      "page": "/duckdb.html",
+      "params": {
+        "mode": "blob",
+        "suite": "load"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T19:06:34.372Z",
+      "steps": [
+        {
+          "name": "env",
+          "mode": "blob",
+          "suite": "load",
+          "crossOriginIsolated": false,
+          "usedJSHeapMB": 1.7,
+          "limitMB": 4192
+        },
+        {
+          "name": "wasm.fetch",
+          "ms": 1583.2,
+          "bytes": 34242586
+        },
+        {
+          "name": "wasm.sha256",
+          "ms": 188.1
+        },
+        {
+          "name": "wasm.hashMatch",
+          "ok": true
+        },
+        {
+          "name": "duckdb.instantiate",
+          "ms": 1563.3
+        },
+        {
+          "name": "duckdb.open",
+          "ms": 189.2
+        },
+        {
+          "name": "duckdb.version",
+          "version": "v1.4.3",
+          "lib": "1.32.0"
+        },
+        {
+          "name": "duckdb.firstQuery",
+          "ms": 6.1
+        }
+      ],
+      "errors": [],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:06:37.997Z"
+    },
+    "timedOut": false,
+    "wallS": 4.2
+  }
+}

@@ -1,0 +1,135 @@
+# =============================================================================
+# DataMind .gitignore
+# Goal: never commit user data, model weights, secrets, or generated artifacts.
+# =============================================================================
+
+# --- Secrets & environment ---------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.dev.vars
+.wrangler/
+
+# --- User datasets & uploads (defense in depth) --------------------------------
+# DataMind stores user data in the browser, but local copies dropped into the
+# repo must never be committed. Data files are ignored everywhere, and only
+# the synthetic fixture and sample folders below are re-included.
+*.csv
+*.tsv
+*.xlsx
+*.xlsm
+*.xlsb
+*.xls
+*.ods
+*.parquet
+*.arrow
+*.feather
+*.ipc
+*.duckdb
+*.duckdb.wal
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*-wal
+*-shm
+*.datamind
+# Root-anchored folders (unanchored "data/" would also hide source folders such as src/**/data/)
+/uploads/
+/user-data/
+/data/
+/.datamind/
+
+# Re-include synthetic, committed test fixtures and labelled sample datasets
+!tests/fixtures/data/**
+!public/samples/
+!public/samples/**
+
+# Generated large fixtures are never committed
+tests/fixtures/generated/
+
+# --- Local AI model files ------------------------------------------------------
+*.gguf
+*.ggml
+*.safetensors
+*.onnx
+params_shard_*.bin
+ndarray-cache*.json
+/models/
+/model-cache/
+.ollama/
+
+# --- Node / frontend -------------------------------------------------------------
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+*.local
+.npm/
+.eslintcache
+.biome-cache/
+
+# --- Test & benchmark outputs ------------------------------------------------------
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+tests/bench/results/
+tests/evals/reports/*
+!tests/evals/reports/baselines/
+!tests/evals/reports/baselines/**
+__screenshots__/*-actual.png
+__screenshots__/*-diff.png
+
+# --- M0 feasibility spikes ----------------------------------------------------------
+# Generated fixtures (up to ~400 MB) and browser profiles (model caches, OPFS) stay local.
+# Result JSON under spikes/**/results/ IS committed: it is the evidence behind docs/FEASIBILITY.md.
+spikes/**/.data/
+spikes/**/.profiles/
+spikes/**/dist/
+spikes/**/public/duckdb-ext/
+
+# --- Local tool caches (npm cache, Playwright browsers kept on D:) ---------------------
+/.cache/
+
+# --- Python (dev-only oracle) --------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+htmlcov/
+.coverage
+.coverage.*
+# Committed oracle outputs are JSON and are not ignored by the rules above.
+
+# --- Logs ----------------------------------------------------------------------------
+logs/
+*.log
+npm-debug.log*
+
+# --- OS / editors ------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.idea/
+*.swp
+*~
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# --- Claude Code local settings ---------------------------------------------------------------
+.claude/settings.local.json

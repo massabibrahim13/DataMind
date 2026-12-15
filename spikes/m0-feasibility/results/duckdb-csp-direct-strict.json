@@ -1,0 +1,83 @@
+{
+  "experiment": "duckdb-csp-direct-strict",
+  "at": "2026-12-14T19:02:14.182Z",
+  "headless": true,
+  "policy": "strict",
+  "cspMode": "enforce",
+  "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /__csp",
+  "browser": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "brands": [
+      "Microsoft Edge 159.0.4402.55",
+      "Not/A)Brand 8.0.0.0",
+      "Chromium 159.0.8154.59"
+    ],
+    "platformVersion": "19.0.0"
+  },
+  "memory": {
+    "rootPid": 4944,
+    "processes": 7,
+    "peakTotalMB": 338,
+    "peakSingleProcessMB": 196,
+    "lastTotalMB": 338,
+    "samples": 96
+  },
+  "network": {
+    "hosts": {
+      "localhost:4173": 4,
+      "cdn.jsdelivr.net": 1
+    },
+    "failed": [],
+    "redirects": []
+  },
+  "cspReports": [],
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "page": {
+    "results": {
+      "page": "/duckdb.html",
+      "params": {
+        "mode": "direct",
+        "suite": "load"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T19:01:28.542Z",
+      "steps": [
+        {
+          "name": "env",
+          "mode": "direct",
+          "suite": "load",
+          "crossOriginIsolated": false,
+          "usedJSHeapMB": 1.7,
+          "limitMB": 4192
+        },
+        {
+          "name": "duckdb.instantiate",
+          "ms": 45415.2
+        },
+        {
+          "name": "duckdb.open",
+          "ms": 138.9
+        },
+        {
+          "name": "duckdb.version",
+          "version": "v1.4.3",
+          "lib": "1.32.0"
+        },
+        {
+          "name": "duckdb.firstQuery",
+          "ms": 5.2
+        }
+      ],
+      "errors": [],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:02:14.160Z"
+    },
+    "timedOut": false,
+    "wallS": 45.9
+  }
+}

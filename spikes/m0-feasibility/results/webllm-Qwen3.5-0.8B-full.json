@@ -1,0 +1,444 @@
+{
+  "experiment": "webllm-Qwen3.5-0.8B-full",
+  "at": "2026-12-14T20:02:57.181Z",
+  "channel": "msedge",
+  "headless": true,
+  "policy": "strict",
+  "cspMode": "enforce",
+  "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/ https://*.hf.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /__csp",
+  "browser": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "brands": [
+      "Microsoft Edge 159.0.4402.55",
+      "Not/A)Brand 8.0.0.0",
+      "Chromium 159.0.8154.59"
+    ],
+    "platformVersion": "19.0.0"
+  },
+  "memory": {
+    "rootPid": 5596,
+    "processes": 8,
+    "peakTotalMB": 3048,
+    "peakSingleProcessMB": 1767,
+    "lastTotalMB": 1546,
+    "samples": 124
+  },
+  "network": {
+    "hosts": {
+      "localhost:4174": 4
+    },
+    "failed": [],
+    "redirects": []
+  },
+  "cspReports": [],
+  "console": [
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "type": "error",
+      "text": "[dm] device.lost at 38.6s reason=unknown message=ID3D12Device::GetDeviceRemovedReason failed with DXGI_ERROR_DEVICE_HUNG (0x887A0006)\n - While handling unexpected error type Internal when allowed errors are Validation.\n    at CheckHRESULTImpl (..\\..\\third_party\\dawn\\src\\dawn\\native\\d3d\\D3DError.cpp:121)\n\nBackend messages:\n * Device removed reason: DXGI_ERROR_DEVICE_HUNG (0x887A0006)\n"
+    },
+    {
+      "type": "error",
+      "text": "Device was lost. This can happen due to insufficient memory or other GPU constraints. Detailed error: [object GPUDeviceLostInfo]. Please try to reload WebLLM with a less resource-intensive model."
+    }
+  ],
+  "page": {
+    "results": {
+      "page": "/webllm.html",
+      "params": {
+        "model": "Qwen3.5-0.8B",
+        "suite": "full",
+        "questions": "10",
+        "schemas": "nolimits",
+        "prefillLong": "last"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T20:01:57.317Z",
+      "steps": [
+        {
+          "name": "model.selected",
+          "modelId": "Qwen3.5-0.8B-q4f16_1-MLC",
+          "shaderF16": true,
+          "inPrebuiltList": true,
+          "vramRequiredMB": 1629.49,
+          "lowResourceRequired": true,
+          "contextWindow": 4096,
+          "weightsUrl": "https://huggingface.co/mlc-ai/Qwen3.5-0.8B-q4f16_1-MLC",
+          "modelLib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Qwen3.5-0.8B-q4f16_1_cs1k-webgpu.wasm"
+        },
+        {
+          "name": "model.load",
+          "ms": 3990.7,
+          "progressSamples": 10
+        },
+        {
+          "name": "model.loadProgress",
+          "samples": [
+            {
+              "t": 0,
+              "progress": 0,
+              "text": "Start to fetch params"
+            },
+            {
+              "t": 1,
+              "progress": 0.3,
+              "text": "Loading model from cache[1/11]: 122MB loaded. 29% completed, 1 secs elapsed."
+            },
+            {
+              "t": 1,
+              "progress": 0.38,
+              "text": "Loading model from cache[2/11]: 153MB loaded. 37% completed, 1 secs elapsed."
+            },
+            {
+              "t": 1,
+              "progress": 0.45,
+              "text": "Loading model from cache[3/11]: 184MB loaded. 45% completed, 1 secs elapsed."
+            },
+            {
+              "t": 1,
+              "progress": 0.53,
+              "text": "Loading model from cache[4/11]: 215MB loaded. 52% completed, 1 secs elapsed."
+            },
+            {
+              "t": 2,
+              "progress": 0.61,
+              "text": "Loading model from cache[5/11]: 246MB loaded. 60% completed, 2 secs elapsed."
+            },
+            {
+              "t": 2,
+              "progress": 0.76,
+              "text": "Loading model from cache[7/11]: 307MB loaded. 75% completed, 2 secs elapsed."
+            },
+            {
+              "t": 2,
+              "progress": 0.84,
+              "text": "Loading model from cache[8/11]: 339MB loaded. 83% completed, 2 secs elapsed."
+            },
+            {
+              "t": 2,
+              "progress": 0.91,
+              "text": "Loading model from cache[9/11]: 370MB loaded. 91% completed, 2 secs elapsed."
+            },
+            {
+              "t": 3,
+              "progress": 1,
+              "text": "Loading model from cache[11/11]: 405MB loaded. 100% completed, 3 secs elapsed."
+            }
+          ]
+        },
+        {
+          "name": "bench.warmup",
+          "atS": 4.1,
+          "wallS": 2.37,
+          "promptTokens": 26,
+          "completionTokens": 4,
+          "prefillTokPerS": 15.2,
+          "decodeTokPerS": 4.6,
+          "ttftS": 1.71,
+          "grammarInitS": null,
+          "finish": "length"
+        },
+        {
+          "name": "bench.decode128",
+          "atS": 6.4,
+          "wallS": 12.75,
+          "promptTokens": 35,
+          "completionTokens": 62,
+          "prefillTokPerS": 18.4,
+          "decodeTokPerS": 5.6,
+          "ttftS": 1.91,
+          "grammarInitS": null,
+          "finish": "stop"
+        },
+        {
+          "name": "schemas",
+          "mode": "nolimits",
+          "prefillLong": "last"
+        },
+        {
+          "name": "grammar.simple",
+          "atS": 19.2,
+          "wallS": 1.93,
+          "promptTokens": 28,
+          "completionTokens": 1,
+          "prefillTokPerS": 14.6,
+          "decodeTokPerS": 0,
+          "ttftS": 1.92,
+          "grammarInitS": 1.015,
+          "finish": "length"
+        },
+        {
+          "name": "grammar.interpretNoLimits",
+          "atS": 21.1,
+          "wallS": 2.77,
+          "promptTokens": 28,
+          "completionTokens": 1,
+          "prefillTokPerS": 10.1,
+          "decodeTokPerS": 0,
+          "ttftS": 2.77,
+          "grammarInitS": 1.512,
+          "finish": "length"
+        },
+        {
+          "name": "grammar.narrateNoLimits",
+          "atS": 23.9,
+          "wallS": 1.78,
+          "promptTokens": 28,
+          "completionTokens": 1,
+          "prefillTokPerS": 15.7,
+          "decodeTokPerS": 0,
+          "ttftS": 1.78,
+          "grammarInitS": 0.569,
+          "finish": "length"
+        },
+        {
+          "name": "device.lost",
+          "label": "interpret",
+          "atS": 39,
+          "error": "BindingError: Cannot pass deleted object as a pointer of type GrammarMatcher"
+        },
+        {
+          "name": "interpret.item",
+          "q": "What was total revenue by region?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Which products are performing best?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Why did revenue decrease last quarter?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Compare units sold in the latest quarter with the previous quarter.",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Is there a relationship between discount and units sold?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Show the monthly revenue trend.",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Find unusual changes in the dataset.",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "What will the weather be tomorrow in Paris?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "What was our profit margin last year?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Total revenue in the North region for online orders?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.summary",
+          "questions": 10,
+          "validJson": 0,
+          "allFieldsCorrect": 0,
+          "scopeCorrect": 0,
+          "intentCorrect": "0/8",
+          "measuresCorrect": "0/7",
+          "dimensionsCorrect": "0/2",
+          "withLimitViolations": 0,
+          "meanWallS": 0,
+          "maxWallS": 0,
+          "items": [
+            {
+              "q": "What was total revenue by region?",
+              "error": "Error: reload after device loss failed: OperationError: Failed to execute 'requestDevice' on 'GPUAdapter': D3D12 create command queue failed with DXGI_ERROR_DEVICE_REMOVED (0x887A0005)\n    at CheckHRESULTImpl (..\\..\\third_party\\dawn\\src\\dawn\\native\\d3d\\D3DError.cpp:119)\n",
+              "validJson": false,
+              "score": {
+                "scope": false,
+                "intent": false,
+                "measures": false,
+                "dimensions": false,
+                "allCorrect": false
+              },
+              "limitViolations": null,
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Which products are performing best?",
+              "error": "ModelNotLoadedError: Model not loaded before trying to complete ChatCompletionRequest. Please ensure you have called MLCEngine.reload(model) to load the model before initiating APIs, or initialize your engine using CreateMLCEngine() with a valid model configuration.",
+              "validJson": false,
+              "score": {
+                "scope": false,
+                "intent": false,
+                "measures": false,
+                "dimensions": false,
+                "allCorrect": false
+              },
+              "limitViolations": null,
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Why did revenue decrease last quarter?",
+              "error": "ModelNotLoadedError: Model not loaded before trying to complete ChatCompletionRequest. Please ensure you have called MLCEngine.reload(model) to load the model before initiating APIs, or initialize your engine using CreateMLCEngine() with a valid model configuration.",
+              "validJson": false,
+              "score": {
+                "scope": false,
+                "intent": false,
+                "measures": false,
+                "allCorrect": false
+              },
+              "limitViolations": null,
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Compare units sold in the latest quarter with the previous quarter.",
+              "error": "ModelNotLoadedError: Model not loaded before trying to complete ChatCompletionRequest. Please ensure you have called MLCEngine.reload(model) to load the model before initiating APIs, or initialize your engine using CreateMLCEngine() with a valid model configuration.",
+              "validJson": false,
+              "score": {
+                "scope": false,
+                "intent": false,
+                "measures": false,
+                "allCorrect": false
+              },
+              "limitViolations": null,
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Is there a relationship between discount and units sold?",
+              "error": "ModelNotLoadedError: Model not loaded before trying to complete ChatCompletionRequest. Please ensure you have called MLCEngine.reload(model) to load the model before initiating APIs, or initialize your engine using CreateMLCEngine() with a valid model configuration.",
+              "validJson": false,
+              "score": {
+                "scope": false,
+                "intent": false,
+                "measures": false,
+                "allCorrect": false
+              },
+              "limitViolations": null,
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Show the monthly revenue trend.",
+              "error": "ModelNotLoadedError: Model not loaded before trying to complete ChatCompletionRequest. Please ensure you have called MLCEngine.reload(model) to load the model before initiating APIs, or initialize your engine using CreateMLCEngine() with a valid model configuration.",
+              "validJson": false,
+              "score": {
+                "scope": false,
+                "intent": false,
+                "measures": false,
+                "grain": false,
+                "allCorrect": false
+              },
+              "limitViolations": null,
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Find unusual changes in the dataset.",
+              "error": "ModelNotLoadedError: Model not loaded before trying to complete ChatCompletionRequest. Please ensure you have called MLCEngine.reload(model) to load the model before initiating APIs, or initialize your engine using CreateMLCEngine() with a valid model configuration.",
+              "validJson": false,
+              "score": {
+                "scope": false,
+                "intent": false,
+                "allCorrect": false
+              },
+              "limitViolations": null,
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "What will the weather be tomorrow in Paris?",
+              "error": "ModelNotLoadedError: Model not loaded before trying to complete ChatCompletionRequest. Please ensure you have called MLCEngine.reload(model) to load the model before initiating APIs, or initialize your engine using CreateMLCEngine() with a valid model configuration.",
+              "validJson": false,
+              "score": {
+                "scope": false,
+                "allCorrect": false
+              },
+              "limitViolations": null,
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "What was our profit margin last year?",
+              "error": "ModelNotLoadedError: Model not loaded before trying to complete ChatCompletionRequest. Please ensure you have called MLCEngine.reload(model) to load the model before initiating APIs, or initialize your engine using CreateMLCEngine() with a valid model configuration.",
+              "validJson": false,
+              "score": {
+                "scope": false,
+                "allCorrect": false
+              },
+              "limitViolations": null,
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Total revenue in the North region for online orders?",
+              "error": "ModelNotLoadedError: Model not loaded before trying to complete ChatCompletionRequest. Please ensure you have called MLCEngine.reload(model) to load the model before initiating APIs, or initialize your engine using CreateMLCEngine() with a valid model configuration.",
+              "validJson": false,
+              "score": {
+                "scope": false,
+                "intent": false,
+                "measures": false,
+                "filters": false,
+                "allCorrect": false
+              },
+              "limitViolations": null,
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            }
+          ]
+        }
+      ],
+      "errors": [
+        {
+          "name": "fatal",
+          "error": "ModelNotLoadedError: Model not loaded before trying to complete ChatCompletionRequest. Please ensure you have called MLCEngine.reload(model) to load the model before initiating APIs, or initialize your engine using CreateMLCEngine() with a valid model configuration."
+        }
+      ],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T20:02:56.592Z"
+    },
+    "timedOut": false,
+    "wallS": 60.1
+  }
+}

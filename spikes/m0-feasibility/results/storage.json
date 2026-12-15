@@ -1,0 +1,202 @@
+{
+  "experiment": "storage",
+  "at": "2026-12-14T19:17:08.991Z",
+  "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /__csp",
+  "phases": {
+    "lock2": {
+      "page": "/storage.html",
+      "params": {
+        "phase": "lock2"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T19:17:11.290Z",
+      "steps": [
+        {
+          "name": "lock.tab2",
+          "acquiredWhileTab1Holds": false,
+          "held": [
+            "datamind-writer"
+          ]
+        }
+      ],
+      "errors": [],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:17:11.308Z"
+    },
+    "write": {
+      "page": "/storage.html",
+      "params": {
+        "phase": "write",
+        "mb": "256"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T19:17:09.155Z",
+      "steps": [
+        {
+          "name": "api.support",
+          "opfs": true,
+          "persist": true,
+          "webLocks": true,
+          "fileHandleMove": true,
+          "createSyncAccessHandleInWorker": "tested in worker",
+          "broadcastChannel": true,
+          "secureContext": true
+        },
+        {
+          "name": "storage.estimate.initial",
+          "quotaGB": 10,
+          "usageMB": 0,
+          "usageDetails": {}
+        },
+        {
+          "name": "persist.before",
+          "persisted": false
+        },
+        {
+          "name": "persist.request",
+          "ms": 0.5,
+          "granted": false
+        },
+        {
+          "name": "persist.after",
+          "persisted": false,
+          "granted": false
+        },
+        {
+          "name": "opfs.mainThread.createWritable.write256MB",
+          "ms": 727.5
+        },
+        {
+          "name": "opfs.mainThread.read256MB",
+          "ms": 419.7
+        },
+        {
+          "name": "opfs.worker.syncAccessHandle.256MB",
+          "ok": true,
+          "bytes": 268435456,
+          "writeMs": 287,
+          "readMs": 94,
+          "writeMBps": 893,
+          "readMBps": 2726
+        },
+        {
+          "name": "opfs.move",
+          "supported": true,
+          "sizeAfterMove": 3
+        },
+        {
+          "name": "markers.written",
+          "writtenAt": "2026-12-14T19:17:10.883Z",
+          "random": "f664beaf-6250-4084-b2ca-087ca2971c9f"
+        },
+        {
+          "name": "storage.estimate.afterWrites",
+          "quotaGB": 10.5,
+          "usageMB": 512,
+          "usageDetails": {
+            "fileSystem": 536871709,
+            "indexedDB": 1788
+          }
+        },
+        {
+          "name": "lock.tab1",
+          "acquired": true
+        },
+        {
+          "name": "lock.tab1.released"
+        }
+      ],
+      "errors": [],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:17:11.359Z"
+    },
+    "verify": {
+      "page": "/storage.html",
+      "params": {
+        "phase": "verify"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T19:17:27.840Z",
+      "steps": [
+        {
+          "name": "restart.markers",
+          "opfsMarker": {
+            "writtenAt": "2026-12-14T19:17:10.883Z",
+            "random": "f664beaf-6250-4084-b2ca-087ca2971c9f"
+          },
+          "idbMarker": {
+            "writtenAt": "2026-12-14T19:17:10.883Z",
+            "random": "f664beaf-6250-4084-b2ca-087ca2971c9f"
+          },
+          "match": true
+        },
+        {
+          "name": "persist.afterRestart",
+          "persisted": false
+        },
+        {
+          "name": "storage.estimate.afterRestart",
+          "quotaGB": 10.25,
+          "usageMB": 256,
+          "usageDetails": {
+            "fileSystem": 268436253,
+            "indexedDB": 1807
+          }
+        },
+        {
+          "name": "storage.estimate.afterCleanup",
+          "quotaGB": 10,
+          "usageMB": 0,
+          "usageDetails": {
+            "indexedDB": 1807
+          }
+        }
+      ],
+      "errors": [],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:17:28.037Z"
+    },
+    "cDriveEstimate": {
+      "page": "/storage.html",
+      "params": {
+        "phase": "estimate"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T19:17:30.197Z",
+      "steps": [
+        {
+          "name": "storage.estimate.only",
+          "quotaGB": 10,
+          "usageMB": 0,
+          "usageDetails": {}
+        }
+      ],
+      "errors": [],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:17:30.243Z"
+    }
+  },
+  "browser": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "brands": [
+      "Microsoft Edge 159.0.4402.55",
+      "Not/A)Brand 8.0.0.0",
+      "Chromium 159.0.8154.59"
+    ],
+    "platformVersion": "19.0.0"
+  },
+  "network": {
+    "hosts": {
+      "localhost:4173": 3
+    },
+    "failed": [],
+    "redirects": []
+  },
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "cspReports": []
+}

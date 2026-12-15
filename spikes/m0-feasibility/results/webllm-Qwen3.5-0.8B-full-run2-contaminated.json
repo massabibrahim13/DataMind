@@ -1,0 +1,481 @@
+{
+  "experiment": "webllm-Qwen3.5-0.8B-full",
+  "at": "2026-12-14T19:47:27.638Z",
+  "channel": "msedge",
+  "headless": true,
+  "policy": "strict",
+  "cspMode": "enforce",
+  "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/ https://*.hf.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /__csp",
+  "browser": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "brands": [
+      "Microsoft Edge 159.0.4402.55",
+      "Not/A)Brand 8.0.0.0",
+      "Chromium 159.0.8154.59"
+    ],
+    "platformVersion": "19.0.0"
+  },
+  "memory": {
+    "rootPid": 28180,
+    "processes": 8,
+    "peakTotalMB": 3856,
+    "peakSingleProcessMB": 1774,
+    "lastTotalMB": 3837,
+    "samples": 332
+  },
+  "network": {
+    "hosts": {
+      "localhost:4174": 5,
+      "huggingface.co": 21,
+      "us.aws.cdn.hf.co": 21
+    },
+    "failed": [],
+    "redirects": [
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_23.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/620cbc0dae389d86232b0eab01b67d960d1b2857191efb8f2a6b125d8f9e644a?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_9.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/354e5308247e33cf32b6683e75d3175732e56022c77b5335d587f839653783b7?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_0.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/bc269b75865f3cd9620691e888c3924842ce6557d57645b4508e2402bdba174e?xip=Ctmz3u1"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_16.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/aea0eeff246606be07883e54231db120cce5e9cc8f4580ac6ac6df02036160df?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_24.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/4da84b04b4165eaeb078fc180801c84f214e3bcc0630d6b174b7321ba0c8e49e?user_id=pub"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_10.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/ba1f0a3234208a93baaeec5074e8c4a9392514b16e86c759175a56542bfd0e86?user_id=pub"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_17.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/b22918b653c2bd3a0b755af5250d5f40e858f00b37235ec4b3c277c6cb6dba3b?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_25.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/ad978ee8e0c41c6eecbd7be3d18b847aa33c55ad20cf138e1d734a88a136ce52?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_11.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/4fa87f95935f5688ff43e5c1ec72b0bbe3a2a075b3d2f83028cc0cd62f5585a7?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_18.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/6bae70eb4b671c7b6591093e3f7f20106def976a06068094f603887d51e8f7f8?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_26.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/945a44e41020086abd5b14b37958324bc0bec9efcfe8798be62b98b7933e8cb7?user_id=pub"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_12.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/be7d84308cc5e5ca6c0bd42bc45781963b2f1f080d94e2c5b4c7ca54b24368a7?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_19.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/b505e7b3f092546441a950ac0494d98ea9d8ac8eb6aa76c01d81abea53cde69d?xip=Ctmz3u1"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_27.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/a943d09cef94af9088a40f5520c4e735369e46d3c91e9f07e46490e527f096d5?xip=Ctmz3u1"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_13.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/939c760ceb86928afe6e63249e5d01eab326a8e3fd833ee2e0e03b81270a9ccc?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_20.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/76b9ac30d20d9a956e07238e0423bc4444c8f6b3e2763bc11188a5ca4115236a?xip=Ctmz3u1"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_28.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/7658ce9649d7ce71dcb2767e38b4facfd45b7a3c781c10ec57a1d0d71c421de5?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_1.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/54603bfd417bb2113a819948c9d58d28aa8983e10965124a311e9c7163ac848c?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_29.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/4bbc567223c711100e864af3eaaeb8662f3f155bec4ec8219054ea5507d488fa?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_2.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/9a3c1473f65af34f7bd98fe5a798c4f932c9964004898ad507f18ab4bdc333a0?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3-1.7B-q4f16_1-MLC/resolve/main/params_shard_3.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/6813257d6d5c6d53fc306cfc/8b2e460a4e0c305144d8a4a93b6812035be2bbb570b1a331436ac28d597b36af?response-co"
+      }
+    ]
+  },
+  "cspReports": [],
+  "console": [
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "type": "error",
+      "text": "Device was lost. This can happen due to insufficient memory or other GPU constraints. Detailed error: [object GPUDeviceLostInfo]. Please try to reload WebLLM with a less resource-intensive model."
+    }
+  ],
+  "page": {
+    "results": {
+      "page": "/webllm.html",
+      "params": {
+        "model": "Qwen3.5-0.8B",
+        "suite": "full",
+        "questions": "10"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T19:44:37.134Z",
+      "steps": [
+        {
+          "name": "model.selected",
+          "modelId": "Qwen3.5-0.8B-q4f16_1-MLC",
+          "shaderF16": true,
+          "inPrebuiltList": true,
+          "vramRequiredMB": 1629.49,
+          "lowResourceRequired": true,
+          "contextWindow": 4096,
+          "weightsUrl": "https://huggingface.co/mlc-ai/Qwen3.5-0.8B-q4f16_1-MLC",
+          "modelLib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Qwen3.5-0.8B-q4f16_1_cs1k-webgpu.wasm"
+        },
+        {
+          "name": "model.load",
+          "ms": 3711.6,
+          "progressSamples": 10
+        },
+        {
+          "name": "model.loadProgress",
+          "samples": [
+            {
+              "t": 0,
+              "progress": 0,
+              "text": "Start to fetch params"
+            },
+            {
+              "t": 1,
+              "progress": 0.3,
+              "text": "Loading model from cache[1/11]: 122MB loaded. 29% completed, 1 secs elapsed."
+            },
+            {
+              "t": 1,
+              "progress": 0.38,
+              "text": "Loading model from cache[2/11]: 153MB loaded. 37% completed, 1 secs elapsed."
+            },
+            {
+              "t": 1,
+              "progress": 0.45,
+              "text": "Loading model from cache[3/11]: 184MB loaded. 45% completed, 1 secs elapsed."
+            },
+            {
+              "t": 1,
+              "progress": 0.53,
+              "text": "Loading model from cache[4/11]: 215MB loaded. 52% completed, 1 secs elapsed."
+            },
+            {
+              "t": 1,
+              "progress": 0.61,
+              "text": "Loading model from cache[5/11]: 246MB loaded. 60% completed, 1 secs elapsed."
+            },
+            {
+              "t": 2,
+              "progress": 0.76,
+              "text": "Loading model from cache[7/11]: 307MB loaded. 75% completed, 2 secs elapsed."
+            },
+            {
+              "t": 2,
+              "progress": 0.84,
+              "text": "Loading model from cache[8/11]: 339MB loaded. 83% completed, 2 secs elapsed."
+            },
+            {
+              "t": 2,
+              "progress": 0.91,
+              "text": "Loading model from cache[9/11]: 370MB loaded. 91% completed, 2 secs elapsed."
+            },
+            {
+              "t": 2,
+              "progress": 1,
+              "text": "Loading model from cache[11/11]: 405MB loaded. 100% completed, 2 secs elapsed."
+            }
+          ]
+        },
+        {
+          "name": "bench.warmup",
+          "wallS": 2.68,
+          "promptTokens": 26,
+          "completionTokens": 4,
+          "prefillTokPerS": 14.1,
+          "decodeTokPerS": 3.6,
+          "ttftS": 1.84,
+          "grammarInitS": null,
+          "finish": "length"
+        },
+        {
+          "name": "bench.decode128",
+          "wallS": 13.83,
+          "promptTokens": 35,
+          "completionTokens": 62,
+          "prefillTokPerS": 14.8,
+          "decodeTokPerS": 5.3,
+          "ttftS": 2.37,
+          "grammarInitS": null,
+          "finish": "stop"
+        },
+        {
+          "name": "bench.prefillLong",
+          "wallS": 106.07,
+          "promptTokens": 2134,
+          "completionTokens": 12,
+          "prefillTokPerS": 20.6,
+          "decodeTokPerS": 4.7,
+          "ttftS": 103.74,
+          "grammarInitS": null,
+          "finish": "length"
+        },
+        {
+          "name": "grammar.simple",
+          "wallS": 1.86,
+          "promptTokens": 28,
+          "completionTokens": 1,
+          "prefillTokPerS": 15.1,
+          "decodeTokPerS": 0,
+          "ttftS": 1.86,
+          "grammarInitS": 1.058,
+          "finish": "length"
+        },
+        {
+          "name": "grammar.interpretNoLimits",
+          "wallS": 2.69,
+          "promptTokens": 28,
+          "completionTokens": 1,
+          "prefillTokPerS": 10.4,
+          "decodeTokPerS": 0,
+          "ttftS": 2.69,
+          "grammarInitS": 1.353,
+          "finish": "length"
+        },
+        {
+          "name": "grammar.narrateNoLimits",
+          "wallS": 2.58,
+          "promptTokens": 28,
+          "completionTokens": 1,
+          "prefillTokPerS": 10.8,
+          "decodeTokPerS": 0,
+          "ttftS": 2.58,
+          "grammarInitS": 1.107,
+          "finish": "length"
+        },
+        {
+          "name": "interpret.item",
+          "q": "What was total revenue by region?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Which products are performing best?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Why did revenue decrease last quarter?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Compare units sold in the latest quarter with the previous quarter.",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Is there a relationship between discount and units sold?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Show the monthly revenue trend.",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Find unusual changes in the dataset.",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "What will the weather be tomorrow in Paris?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "What was our profit margin last year?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.item",
+          "q": "Total revenue in the North region for online orders?",
+          "validJson": false,
+          "allCorrect": false
+        },
+        {
+          "name": "interpret.summary",
+          "questions": 10,
+          "validJson": 0,
+          "allFieldsCorrect": 0,
+          "scopeCorrect": 0,
+          "meanWallS": 0,
+          "maxWallS": 0,
+          "items": [
+            {
+              "q": "What was total revenue by region?",
+              "error": "BindingError: Cannot pass deleted object as a pointer of type GrammarMatcher",
+              "validJson": false,
+              "score": {
+                "allCorrect": false
+              },
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Which products are performing best?",
+              "error": "Error: The current Object has already been disposed",
+              "validJson": false,
+              "score": {
+                "allCorrect": false
+              },
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Why did revenue decrease last quarter?",
+              "error": "Error: The current Object has already been disposed",
+              "validJson": false,
+              "score": {
+                "allCorrect": false
+              },
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Compare units sold in the latest quarter with the previous quarter.",
+              "error": "Error: The current Object has already been disposed",
+              "validJson": false,
+              "score": {
+                "allCorrect": false
+              },
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Is there a relationship between discount and units sold?",
+              "error": "Error: The current Object has already been disposed",
+              "validJson": false,
+              "score": {
+                "allCorrect": false
+              },
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Show the monthly revenue trend.",
+              "error": "Error: The current Object has already been disposed",
+              "validJson": false,
+              "score": {
+                "allCorrect": false
+              },
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Find unusual changes in the dataset.",
+              "error": "Error: The current Object has already been disposed",
+              "validJson": false,
+              "score": {
+                "allCorrect": false
+              },
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "What will the weather be tomorrow in Paris?",
+              "error": "Error: The current Object has already been disposed",
+              "validJson": false,
+              "score": {
+                "allCorrect": false
+              },
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "What was our profit margin last year?",
+              "error": "Error: The current Object has already been disposed",
+              "validJson": false,
+              "score": {
+                "allCorrect": false
+              },
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            },
+            {
+              "q": "Total revenue in the North region for online orders?",
+              "error": "Error: The current Object has already been disposed",
+              "validJson": false,
+              "score": {
+                "allCorrect": false
+              },
+              "output": null,
+              "raw": "",
+              "reasonChars": null
+            }
+          ]
+        }
+      ],
+      "errors": [
+        {
+          "name": "fatal",
+          "error": "Error: The current Object has already been disposed"
+        }
+      ],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:47:26.983Z"
+    },
+    "timedOut": false,
+    "wallS": 170.8
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "experiment": "duckdb-cache-sw-cold",
+  "at": "2026-12-14T19:13:01.943Z",
+  "headless": true,
+  "policy": "strict",
+  "cspMode": "enforce",
+  "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /__csp",
+  "browser": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "brands": [
+      "Microsoft Edge 159.0.4402.55",
+      "Not/A)Brand 8.0.0.0",
+      "Chromium 159.0.8154.59"
+    ],
+    "platformVersion": "19.0.0"
+  },
+  "memory": null,
+  "network": {
+    "hosts": {
+      "localhost:4173": 6,
+      "cdn.jsdelivr.net": 1
+    },
+    "failed": [],
+    "redirects": []
+  },
+  "cspReports": [],
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "page": {
+    "results": {
+      "page": "/duckdb.html",
+      "params": {
+        "mode": "sw",
+        "suite": "load"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T19:12:53.774Z",
+      "steps": [
+        {
+          "name": "env",
+          "mode": "sw",
+          "suite": "load",
+          "crossOriginIsolated": false,
+          "usedJSHeapMB": 1.7,
+          "limitMB": 4192
+        },
+        {
+          "name": "sw.register",
+          "ms": 82.7
+        },
+        {
+          "name": "duckdb.instantiate",
+          "ms": 7446.6
+        },
+        {
+          "name": "duckdb.open",
+          "ms": 180
+        },
+        {
+          "name": "duckdb.version",
+          "version": "v1.4.3",
+          "lib": "1.32.0"
+        },
+        {
+          "name": "duckdb.firstQuery",
+          "ms": 4.8
+        },
+        {
+          "name": "sw.stats",
+          "type": "stats",
+          "served": 1,
+          "fromCache": 0,
+          "lastError": null,
+          "clientTypes": [
+            "worker"
+          ]
+        }
+      ],
+      "errors": [],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:13:01.559Z"
+    },
+    "timedOut": false,
+    "wallS": 8.3
+  }
+}

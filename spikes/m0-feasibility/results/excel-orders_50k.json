@@ -1,0 +1,74 @@
+{
+  "experiment": "excel-orders_50k",
+  "at": "2026-12-14T19:15:15.097Z",
+  "headless": true,
+  "policy": "strict",
+  "cspMode": "enforce",
+  "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /__csp",
+  "browser": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "brands": [
+      "Microsoft Edge 159.0.4402.55",
+      "Not/A)Brand 8.0.0.0",
+      "Chromium 159.0.8154.59"
+    ],
+    "platformVersion": "19.0.0"
+  },
+  "memory": null,
+  "network": {
+    "hosts": {
+      "localhost:4173": 7
+    },
+    "failed": [],
+    "redirects": []
+  },
+  "cspReports": [],
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "page": {
+    "results": {
+      "page": "/excel.html",
+      "params": {
+        "files": "orders_50k.xlsx"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T19:15:09.001Z",
+      "steps": [
+        {
+          "name": "excel.preview1000rows.orders_50k.xlsx",
+          "ok": true,
+          "cmd": "preview",
+          "bytes": 8146977,
+          "fetchMs": 115.19999998807907,
+          "parseMs": 687.7,
+          "sheets": 1,
+          "ref": "A1:L1000",
+          "wallMs": 887.2
+        },
+        {
+          "name": "excel.fullParse.orders_50k.xlsx",
+          "ok": true,
+          "cmd": "parse",
+          "bytes": 8146977,
+          "fetchMs": 76.60000002384186,
+          "parseMs": 3094.9,
+          "toArraysMs": 86.7,
+          "rows": 50001,
+          "cells": 600012,
+          "ref": "A1:L50001",
+          "wallMs": 3309.8,
+          "mb": 7.8
+        }
+      ],
+      "errors": [],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:15:14.705Z"
+    },
+    "timedOut": false,
+    "wallS": 6.2
+  }
+}

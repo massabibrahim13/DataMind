@@ -1,0 +1,347 @@
+{
+  "experiment": "webllm-Qwen3.5-2B-full",
+  "at": "2026-12-14T20:11:07.591Z",
+  "channel": "msedge",
+  "headless": true,
+  "policy": "strict",
+  "cspMode": "enforce",
+  "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/ https://*.hf.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /__csp",
+  "browser": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "brands": [
+      "Microsoft Edge 159.0.4402.55",
+      "Not/A)Brand 8.0.0.0",
+      "Chromium 159.0.8154.59"
+    ],
+    "platformVersion": "19.0.0"
+  },
+  "memory": {
+    "rootPid": 15096,
+    "processes": 8,
+    "peakTotalMB": 3071,
+    "peakSingleProcessMB": 2382,
+    "lastTotalMB": 774,
+    "samples": 888
+  },
+  "network": {
+    "hosts": {
+      "localhost:4174": 4,
+      "huggingface.co": 36,
+      "raw.githubusercontent.com": 1,
+      "us.aws.cdn.hf.co": 32
+    },
+    "failed": [],
+    "redirects": [
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/mlc-chat-config.json",
+        "to": "https://huggingface.co/api/resolve-cache/models/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/dd74e9c8a20c4546df85c844103bff87b6dcacad/mlc-chat-config.json?"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/tokenizer.json",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/655d3f6803c619aa34c31a027ce74a315eaa200aad3fca5b968dcdf6485bfba2?user_id=pub"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/tensor-cache.json",
+        "to": "https://huggingface.co/api/resolve-cache/models/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/dd74e9c8a20c4546df85c844103bff87b6dcacad/tensor-cache.json?%2F"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_21.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/26d5701c622eeea502b44960c4d2af7b37eda29eb43a01b69f5a3f78dc65785e?xip=Ctmz3u1"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_7.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/62921093112b2cb2e3b08f78b3db874ad10790acd3fe5b785538065d25911ca1?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_14.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/6de477749a78c4e597cfbe5912c90773b86cf882287a39bc0f57cd678427a449?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_0.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/890606eed547941edb6785413bd7c1cb983a49dbc8252e1ca3c8130e074cc393?xip=Ctmz3u1"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_22.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/c29d3ffe41fa7c4389df7617249692d142a1e066e5a040af5b294eb85717280c?user_id=pub"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_8.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/6a0c4f904ae6b56aebf25cd7901f4a9b9fa392122d53a11ec5cc987e59d9ab04?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_15.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/785af462a24c46a5abd788d8cee43ab316be7be1a7e76e570a2ebdcdd608d281?xip=Ctmz3u1"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_16.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/d3495f5fe585a7d83618458326ed73df40a51159849c3411ee0c1b95d3d61ea5?user_id=pub"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_23.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/630600811e4277549a435ffc20b74f4b95e59814b6782d1dfb49ab6167730aef?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_9.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/bfd78753fbb31bcd074442af63c0949abe1b4fa9adacf269ce238280c73ad7ad?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_17.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/3558958a4ce751ff94d6abe8ab2bbf22d7ce77a29ffefc438d1f0476ce5d6075?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_24.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/ca631fc6c7bb6ea6d380caf9b458351daa97820838106b52b3488c23296fcd9b?xip=Ctmz3u1"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_10.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/0770d1594f597fc489f131f454e98a8f97afd0bce4028f86ea86120d87861fe8?user_id=pub"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_18.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/685d61e45ef5fc96362ab0d3aa9cb8ff798ada016a08d50dccdcb12c275b5187?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_25.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/5b50cd0aaa0a3319c48103a9d0ba7eeacb060d981b8b193f7360ccc2bc6a1735?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_11.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/e616a9cb336ca11ce9bb70ab09d38bc63b5b9b6e873613f38bc61ff83f743c10?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_19.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/a49dabe8d8f8fe1600f070af614e1725b34812aa542e3c96ecf7f6d5d6cf3fbd?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_26.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/6691a96dbdb607f2b5460b7e9c2d47c235762ecf307ee60f8fb96b15506923e4?user_id=pub"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_12.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/567bbdfe431c766ea1423a4f62f17795849794433c7afb92a30156ddf70f13de?user_id=pub"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_20.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/423aa4ffb19305228293a20fb2ddb3d78618f2b99539f1c75bd8daa2c76e1974?xip=Ctmz3u1"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_27.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/04b1a1cc36dbcc3718410827736254cc55bf3a867fb999d212b2abc8a63771cf?xip=Ctmz3u1"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_13.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/75d04dfba879907e34231e64c6fd6c08d99719b9f0f772fb0370dc5cbd665790?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_28.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/b743c513e017ab5cc212d2cc3f33e2e36ca3e869c06c7c4259e9fafb7af9fca6?xip=Ctmz3u1"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_29.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/8ee69e761a6c3f9bad2d6fa44c3d9a8424638f9b4f59895ca5e0977fabd3eeb7?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_1.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/553b1708c12bbc841162c477c3ac8e731840c0283fe5f113012458565ad89cb1?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_30.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/7482ab44c5958f9d43bbd5938f4cb86f9f5a85adf7b4d67bdbfc55a8b884f221?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_2.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/c8236f694aba188e986dbb4fb4892a51a92df6dc2d21ad1bffd26fd7abd4267b?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_3.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/f832c9e5298000d42ecf78d291f48efbb8f39023ba40956c2d33bc927d1bc2c6?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_4.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/2ad0a00286e461c7a3927f2efecf66cd043930647fa22ac38128a2bc4614b6c1?response-co"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_5.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/ef5e0982998e97d79baef0123719d0f32f49018f3a88450583458056664d3433?X-Xet-Cas-U"
+      },
+      {
+        "from": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/params_shard_6.bin",
+        "to": "https://us.aws.cdn.hf.co/xet-bridge-us/69c8d985117b1f6fddb7fc7c/0e1bddd97bcdb766c2945387068fd69160c1c7779799c3772a6d74a4015a7f0f?X-Xet-Cas-U"
+      }
+    ]
+  },
+  "cspReports": [],
+  "console": [
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "type": "error",
+      "text": "[dm] device.lost at 277.3s reason=unknown message=ID3D12Device::GetDeviceRemovedReason failed with DXGI_ERROR_DEVICE_HUNG (0x887A0006)\n - While handling unexpected error type Internal when allowed errors are Validation.\n    at CheckHRESULTImpl (..\\..\\third_party\\dawn\\src\\dawn\\native\\d3d\\D3DError.cpp:121)\n\nBackend messages:\n * Device removed reason: DXGI_ERROR_DEVICE_HUNG (0x887A0006)\n"
+    },
+    {
+      "type": "error",
+      "text": "Device was lost. This can happen due to insufficient memory or other GPU constraints. Detailed error: [object GPUDeviceLostInfo]. Please try to reload WebLLM with a less resource-intensive model."
+    }
+  ],
+  "page": {
+    "results": {
+      "page": "/webllm.html",
+      "params": {
+        "model": "Qwen3.5-2B",
+        "suite": "full",
+        "questions": "10",
+        "schemas": "nolimits",
+        "prefillLong": "last"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T20:06:09.013Z",
+      "steps": [
+        {
+          "name": "model.selected",
+          "modelId": "Qwen3.5-2B-q4f16_1-MLC",
+          "shaderF16": true,
+          "inPrebuiltList": true,
+          "vramRequiredMB": 2245.44,
+          "lowResourceRequired": false,
+          "contextWindow": 4096,
+          "weightsUrl": "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC",
+          "modelLib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Qwen3.5-2B-q4f16_1_cs1k-webgpu.wasm"
+        },
+        {
+          "name": "model.load",
+          "ms": 261865.8,
+          "progressSamples": 18
+        },
+        {
+          "name": "model.loadProgress",
+          "samples": [
+            {
+              "t": 0,
+              "progress": 0,
+              "text": "Start to fetch params"
+            },
+            {
+              "t": 48,
+              "progress": 0.1,
+              "text": "Fetching param cache[4/31]: 102MB fetched. 10% completed, 48 secs elapsed. It can take a while when we first visit this page to populate the cache. Later refres"
+            },
+            {
+              "t": 78,
+              "progress": 0.21,
+              "text": "Fetching param cache[8/31]: 210MB fetched. 20% completed, 78 secs elapsed. It can take a while when we first visit this page to populate the cache. Later refres"
+            },
+            {
+              "t": 110,
+              "progress": 0.3,
+              "text": "Fetching param cache[12/31]: 304MB fetched. 30% completed, 110 secs elapsed. It can take a while when we first visit this page to populate the cache. Later refr"
+            },
+            {
+              "t": 148,
+              "progress": 0.4,
+              "text": "Fetching param cache[16/31]: 405MB fetched. 40% completed, 148 secs elapsed. It can take a while when we first visit this page to populate the cache. Later refr"
+            },
+            {
+              "t": 180,
+              "progress": 0.51,
+              "text": "Fetching param cache[20/31]: 511MB fetched. 50% completed, 180 secs elapsed. It can take a while when we first visit this page to populate the cache. Later refr"
+            },
+            {
+              "t": 208,
+              "progress": 0.81,
+              "text": "Fetching param cache[23/31]: 817MB fetched. 80% completed, 208 secs elapsed. It can take a while when we first visit this page to populate the cache. Later refr"
+            },
+            {
+              "t": 230,
+              "progress": 0.92,
+              "text": "Fetching param cache[27/31]: 930MB fetched. 91% completed, 230 secs elapsed. It can take a while when we first visit this page to populate the cache. Later refr"
+            },
+            {
+              "t": 250,
+              "progress": 1,
+              "text": "Fetching param cache[31/31]: 1011MB fetched. 100% completed, 250 secs elapsed. It can take a while when we first visit this page to populate the cache. Later re"
+            },
+            {
+              "t": 251,
+              "progress": 0.24,
+              "text": "Loading model from cache[1/31]: 243MB loaded. 24% completed, 251 secs elapsed."
+            },
+            {
+              "t": 252,
+              "progress": 0.32,
+              "text": "Loading model from cache[4/31]: 321MB loaded. 31% completed, 252 secs elapsed."
+            },
+            {
+              "t": 252,
+              "progress": 0.4,
+              "text": "Loading model from cache[8/31]: 408MB loaded. 40% completed, 252 secs elapsed."
+            },
+            {
+              "t": 252,
+              "progress": 0.5,
+              "text": "Loading model from cache[12/31]: 510MB loaded. 50% completed, 252 secs elapsed."
+            },
+            {
+              "t": 253,
+              "progress": 0.62,
+              "text": "Loading model from cache[17/31]: 631MB loaded. 62% completed, 253 secs elapsed."
+            },
+            {
+              "t": 253,
+              "progress": 0.72,
+              "text": "Loading model from cache[21/31]: 732MB loaded. 72% completed, 253 secs elapsed."
+            },
+            {
+              "t": 253,
+              "progress": 0.8,
+              "text": "Loading model from cache[24/31]: 813MB loaded. 80% completed, 253 secs elapsed."
+            },
+            {
+              "t": 253,
+              "progress": 0.91,
+              "text": "Loading model from cache[28/31]: 924MB loaded. 91% completed, 253 secs elapsed."
+            },
+            {
+              "t": 254,
+              "progress": 1,
+              "text": "Loading model from cache[31/31]: 1011MB loaded. 100% completed, 254 secs elapsed."
+            }
+          ]
+        },
+        {
+          "name": "bench.warmup",
+          "atS": 261.9,
+          "wallS": 11.38,
+          "promptTokens": 26,
+          "completionTokens": 2,
+          "prefillTokPerS": 3.4,
+          "decodeTokPerS": 0.3,
+          "ttftS": 7.65,
+          "grammarInitS": null,
+          "finish": "stop"
+        },
+        {
+          "name": "device.lost",
+          "label": "decode",
+          "atS": 277.7,
+          "error": "Error: Object has already been disposed"
+        }
+      ],
+      "errors": [
+        {
+          "name": "fatal",
+          "error": "Error: reload after device loss failed: OperationError: Failed to execute 'requestDevice' on 'GPUAdapter': D3D12 create command queue failed with DXGI_ERROR_DEVICE_REMOVED (0x887A0005)\n    at CheckHRESULTImpl (..\\..\\third_party\\dawn\\src\\dawn\\native\\d3d\\D3DError.cpp:119)\n\n    at B (http://localhost:4174/assets/webllm-BK0wjx5H.js:77:1800)\n    at async Je (http://localhost:4174/assets/webllm-BK0wjx5H.js:77:3611)"
+        }
+      ],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T20:11:06.847Z"
+    },
+    "timedOut": false,
+    "wallS": 298.8
+  }
+}

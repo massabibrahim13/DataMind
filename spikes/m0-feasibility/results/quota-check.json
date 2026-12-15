@@ -1,0 +1,33 @@
+{
+  "at": "2026-12-14T19:18:24.107Z",
+  "out": [
+    {
+      "channel": "msedge",
+      "headless": true,
+      "quotaGB": 10,
+      "usage": 0,
+      "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
+    },
+    {
+      "channel": "msedge",
+      "headless": false,
+      "quotaGB": 10,
+      "usage": 0,
+      "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
+    },
+    {
+      "channel": "chrome",
+      "headless": true,
+      "quotaGB": 10,
+      "usage": 0,
+      "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "channel": "chrome",
+      "headless": false,
+      "quotaGB": 10,
+      "usage": 0,
+      "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+    }
+  ]
+}

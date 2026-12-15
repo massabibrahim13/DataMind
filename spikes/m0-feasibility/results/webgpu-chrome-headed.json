@@ -1,0 +1,145 @@
+{
+  "experiment": "webgpu-chrome-headed",
+  "at": "2026-12-14T19:01:13.811Z",
+  "channel": "chrome",
+  "headless": false,
+  "policy": "strict",
+  "cspMode": "enforce",
+  "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /__csp",
+  "browser": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "brands": [
+      "Chromium 158.0.8127.108",
+      "Not.A/Brand 24.0.0.0",
+      "Google Chrome 158.0.8127.108"
+    ],
+    "platformVersion": "19.0.0"
+  },
+  "memory": null,
+  "network": {
+    "hosts": {
+      "localhost:4173": 3
+    },
+    "failed": [],
+    "redirects": []
+  },
+  "cspReports": [],
+  "console": [
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    }
+  ],
+  "page": {
+    "results": {
+      "page": "/webgpu.html",
+      "params": {},
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "startedAt": "2026-12-14T19:01:12.736Z",
+      "steps": [
+        {
+          "name": "navigator",
+          "hasGPU": true,
+          "deviceMemoryGB": 32,
+          "hardwareConcurrency": 8,
+          "secureContext": true
+        },
+        {
+          "name": "adapter.highPerformance",
+          "available": true,
+          "vendor": "intel",
+          "architecture": "gen-9",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false,
+          "features": [
+            "bgra8unorm-storage",
+            "clip-distances",
+            "core-features-and-limits",
+            "depth-clip-control",
+            "depth32float-stencil8",
+            "dual-source-blending",
+            "float32-blendable",
+            "float32-filterable",
+            "indirect-first-instance",
+            "primitive-index",
+            "rg11b10ufloat-renderable",
+            "shader-f16",
+            "texture-component-swizzle",
+            "texture-compression-bc",
+            "texture-compression-bc-sliced-3d",
+            "texture-compression-unaligned",
+            "texture-formats-tier1",
+            "texture-formats-tier2",
+            "timestamp-query"
+          ],
+          "limits": {
+            "maxBufferSize": 2147483648,
+            "maxStorageBufferBindingSize": 2147483644,
+            "maxComputeWorkgroupStorageSize": 32768,
+            "maxComputeInvocationsPerWorkgroup": 1024,
+            "maxStorageBuffersPerShaderStage": 16,
+            "maxComputeWorkgroupSizeX": 1024
+          }
+        },
+        {
+          "name": "adapter.lowPower",
+          "available": true,
+          "vendor": "intel",
+          "architecture": "gen-9",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false,
+          "features": [
+            "bgra8unorm-storage",
+            "clip-distances",
+            "core-features-and-limits",
+            "depth-clip-control",
+            "depth32float-stencil8",
+            "dual-source-blending",
+            "float32-blendable",
+            "float32-filterable",
+            "indirect-first-instance",
+            "primitive-index",
+            "rg11b10ufloat-renderable",
+            "shader-f16",
+            "texture-component-swizzle",
+            "texture-compression-bc",
+            "texture-compression-bc-sliced-3d",
+            "texture-compression-unaligned",
+            "texture-formats-tier1",
+            "texture-formats-tier2",
+            "timestamp-query"
+          ],
+          "limits": {
+            "maxBufferSize": 2147483648,
+            "maxStorageBufferBindingSize": 2147483644,
+            "maxComputeWorkgroupStorageSize": 32768,
+            "maxComputeInvocationsPerWorkgroup": 1024,
+            "maxStorageBuffersPerShaderStage": 16,
+            "maxComputeWorkgroupSizeX": 1024
+          }
+        },
+        {
+          "name": "device",
+          "created": true,
+          "shaderF16": true,
+          "maxBufferSize": 2147483648
+        }
+      ],
+      "errors": [],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:01:12.861Z"
+    },
+    "timedOut": false,
+    "wallS": 1.3
+  }
+}

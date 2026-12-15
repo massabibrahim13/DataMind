@@ -1,0 +1,560 @@
+{
+  "experiment": "duckdb-full-sw",
+  "at": "2026-12-14T19:27:09.709Z",
+  "headless": true,
+  "policy": "strict",
+  "cspMode": "enforce",
+  "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /__csp",
+  "browser": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "brands": [
+      "Microsoft Edge 159.0.4402.55",
+      "Not/A)Brand 8.0.0.0",
+      "Chromium 159.0.8154.59"
+    ],
+    "platformVersion": "19.0.0"
+  },
+  "memory": {
+    "rootPid": 9168,
+    "processes": 8,
+    "peakTotalMB": 2781,
+    "peakSingleProcessMB": 2615,
+    "lastTotalMB": 2767,
+    "samples": 496
+  },
+  "network": {
+    "hosts": {
+      "localhost:4173": 9,
+      "cdn.jsdelivr.net": 1
+    },
+    "failed": [],
+    "redirects": []
+  },
+  "cspReports": [],
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "type": "warning",
+      "text": "Buffering missing file: buf_1000000.parquet"
+    },
+    {
+      "type": "warning",
+      "text": "Buffering missing file: buf_5000000.parquet"
+    }
+  ],
+  "page": {
+    "results": {
+      "page": "/duckdb.html",
+      "params": {
+        "mode": "sw",
+        "suite": "full",
+        "sizes": "1000000,5000000",
+        "csv": "retail_1m.csv,retail_5m.csv"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T19:24:08.991Z",
+      "steps": [
+        {
+          "name": "env",
+          "mode": "sw",
+          "suite": "full",
+          "crossOriginIsolated": false,
+          "usedJSHeapMB": 1.7,
+          "limitMB": 4192
+        },
+        {
+          "name": "sw.register",
+          "ms": 74.7
+        },
+        {
+          "name": "duckdb.instantiate",
+          "ms": 23453.9
+        },
+        {
+          "name": "duckdb.open",
+          "ms": 147.5
+        },
+        {
+          "name": "duckdb.version",
+          "version": "v1.4.3",
+          "lib": "1.32.0"
+        },
+        {
+          "name": "duckdb.firstQuery",
+          "ms": 3.4
+        },
+        {
+          "name": "duckdb.loadParquet",
+          "ms": 239
+        },
+        {
+          "name": "duckdb.loadedExtensions",
+          "ext": "self",
+          "loaded": [
+            {
+              "extension_name": "core_functions",
+              "loaded": true,
+              "installed_from": ""
+            },
+            {
+              "extension_name": "parquet",
+              "loaded": true,
+              "installed_from": ""
+            }
+          ]
+        },
+        {
+          "name": "sw.stats",
+          "type": "stats",
+          "served": 1,
+          "fromCache": 0,
+          "lastError": null,
+          "clientTypes": [
+            "worker"
+          ]
+        },
+        {
+          "name": "csv.storeRejects",
+          "acceptedRows": 3,
+          "rejects": [
+            {
+              "line": "3n",
+              "error_type": "MISSING COLUMNS",
+              "csv_line": "4,5"
+            },
+            {
+              "line": "5n",
+              "error_type": "TOO MANY COLUMNS",
+              "csv_line": "9,10,11,12"
+            }
+          ]
+        },
+        {
+          "name": "arrow.jsTypes",
+          "castBigIntToDouble": false,
+          "castDecimalToDouble": false,
+          "values": {
+            "big": {
+              "jsType": "bigint",
+              "tag": "[object BigInt]",
+              "asString": "9007199254740993"
+            },
+            "dec18": {
+              "jsType": "object",
+              "tag": "[object Uint32Array]",
+              "asString": "1234567890123456"
+            },
+            "dec38": {
+              "jsType": "object",
+              "tag": "[object Uint32Array]",
+              "asString": "12345"
+            },
+            "d": {
+              "jsType": "number",
+              "tag": "[object Number]",
+              "asString": "1772323200000"
+            },
+            "ts": {
+              "jsType": "number",
+              "tag": "[object Number]",
+              "asString": "1772368496789"
+            },
+            "dbl": {
+              "jsType": "number",
+              "tag": "[object Number]",
+              "asString": "0.1"
+            }
+          },
+          "schema": [
+            "big:Int64",
+            "dec18:Decimal[18e+2]",
+            "dec38:Decimal[38e+2]",
+            "d:Date32<DAY>",
+            "ts:Timestamp<MICROSECOND>",
+            "dbl:Float64"
+          ]
+        },
+        {
+          "name": "synthetic.generate.1000000",
+          "ms": 446
+        },
+        {
+          "name": "synthetic.mem.groupByRegion.1000000",
+          "p50ms": 41.1,
+          "minMs": 36.4,
+          "maxMs": 56.1,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.mem.monthlyTrend.1000000",
+          "p50ms": 27.7,
+          "minMs": 22.9,
+          "maxMs": 34.1,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.mem.distinctProducts.1000000",
+          "p50ms": 38,
+          "minMs": 34.7,
+          "maxMs": 45.4,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.mem.topProducts.1000000",
+          "p50ms": 41.6,
+          "minMs": 36.9,
+          "maxMs": 53.9,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.duckdbMemory.1000000",
+          "bytes": 58382336,
+          "usedJSHeapMB": 3,
+          "limitMB": 4192
+        },
+        {
+          "name": "synthetic.registerOpfsFile.1000000",
+          "ms": 53.4
+        },
+        {
+          "name": "synthetic.copyToOpfsParquet.1000000",
+          "ms": 1686.9
+        },
+        {
+          "name": "synthetic.opfsParquetRoundTrip.1000000",
+          "sumMatches": true,
+          "sumMem": "50004436090",
+          "sumPq": "50004436090"
+        },
+        {
+          "name": "synthetic.opfsParquet.groupByRegion.1000000",
+          "p50ms": 103.4,
+          "minMs": 94.5,
+          "maxMs": 136.5,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.opfsParquet.monthlyTrend.1000000",
+          "p50ms": 158.8,
+          "minMs": 100.8,
+          "maxMs": 245.3,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.opfsParquet.distinctProducts.1000000",
+          "p50ms": 15.7,
+          "minMs": 13.3,
+          "maxMs": 17.8,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.opfsParquet.topProducts.1000000",
+          "p50ms": 70.3,
+          "minMs": 61.7,
+          "maxMs": 88.5,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.copyToBufferParquet.1000000",
+          "ms": 1211.1
+        },
+        {
+          "name": "synthetic.copyFileToBuffer.1000000",
+          "ms": 8.2,
+          "bytes": 6568460
+        },
+        {
+          "name": "synthetic.writeBufferToOpfs.1000000",
+          "ms": 28
+        },
+        {
+          "name": "synthetic.canonicalChecksum.1000000",
+          "ms": 3619.4
+        },
+        {
+          "name": "synthetic.canonicalChecksum.result.1000000",
+          "rows": 1000000,
+          "sha256": "9980104e72c9aee4b15a05c597dc5c01f913fa21b463b10cbba9518ded7a4e94"
+        },
+        {
+          "name": "synthetic.canonicalChecksum.parquetEqualsMemory.1000000",
+          "equal": true
+        },
+        {
+          "name": "synthetic.opfsParquetSize.1000000",
+          "bytes": 6568460
+        },
+        {
+          "name": "synthetic.generate.5000000",
+          "ms": 1909.3
+        },
+        {
+          "name": "synthetic.mem.groupByRegion.5000000",
+          "p50ms": 224.2,
+          "minMs": 185.4,
+          "maxMs": 258.8,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.mem.monthlyTrend.5000000",
+          "p50ms": 120.6,
+          "minMs": 106.8,
+          "maxMs": 147.8,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.mem.distinctProducts.5000000",
+          "p50ms": 232.5,
+          "minMs": 205.4,
+          "maxMs": 254.1,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.mem.topProducts.5000000",
+          "p50ms": 207.4,
+          "minMs": 182.5,
+          "maxMs": 292.2,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.duckdbMemory.5000000",
+          "bytes": 279488512,
+          "usedJSHeapMB": 36.1,
+          "limitMB": 4192
+        },
+        {
+          "name": "synthetic.registerOpfsFile.5000000",
+          "ms": 9.1
+        },
+        {
+          "name": "synthetic.copyToOpfsParquet.5000000",
+          "ms": 4297.7
+        },
+        {
+          "name": "synthetic.opfsParquetRoundTrip.5000000",
+          "sumMatches": true,
+          "sumMem": "250054025588",
+          "sumPq": "250054025588"
+        },
+        {
+          "name": "synthetic.opfsParquet.groupByRegion.5000000",
+          "p50ms": 267,
+          "minMs": 228.5,
+          "maxMs": 335,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.opfsParquet.monthlyTrend.5000000",
+          "p50ms": 378.7,
+          "minMs": 320,
+          "maxMs": 381.3,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.opfsParquet.distinctProducts.5000000",
+          "p50ms": 37.1,
+          "minMs": 36.2,
+          "maxMs": 52.9,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.opfsParquet.topProducts.5000000",
+          "p50ms": 212.3,
+          "minMs": 173.8,
+          "maxMs": 231.8,
+          "runs": 5
+        },
+        {
+          "name": "synthetic.copyToBufferParquet.5000000",
+          "ms": 5567.2
+        },
+        {
+          "name": "synthetic.copyFileToBuffer.5000000",
+          "ms": 50.1,
+          "bytes": 32638605
+        },
+        {
+          "name": "synthetic.writeBufferToOpfs.5000000",
+          "ms": 99.5
+        },
+        {
+          "name": "synthetic.canonicalChecksum.5000000",
+          "ms": 17834.4
+        },
+        {
+          "name": "synthetic.canonicalChecksum.result.5000000",
+          "rows": 5000000,
+          "sha256": "925a357fa28e15c9a92bcc51ee30e734f7ef0a706fd13b327a73b5bce5b4c5b1"
+        },
+        {
+          "name": "synthetic.canonicalChecksum.parquetEqualsMemory.5000000",
+          "equal": true
+        },
+        {
+          "name": "synthetic.opfsParquetSize.5000000",
+          "bytes": 32638605
+        },
+        {
+          "name": "csv.copyOriginalToOpfsWithSha256.retail_1m.csv",
+          "ms": 1846.8,
+          "bytes": 78581880,
+          "sha256": "19e84fc1d65cc984059c7353f2b10f73944c41ea6af8e780c4d7a58434abcbf5"
+        },
+        {
+          "name": "csv.originalBytes.retail_1m.csv",
+          "mb": 74.9
+        },
+        {
+          "name": "csv.stageAllVarchar.retail_1m.csv",
+          "ms": 2056.5
+        },
+        {
+          "name": "csv.stageRows.retail_1m.csv",
+          "rows": 1000000
+        },
+        {
+          "name": "csv.rowidOrderMismatches.retail_1m.csv",
+          "mismatches": 0
+        },
+        {
+          "name": "csv.failureCount.retail_1m.csv",
+          "ms": 166.9
+        },
+        {
+          "name": "csv.typedProjection.retail_1m.csv",
+          "ms": 855.5
+        },
+        {
+          "name": "csv.duckdbMemoryAfterTyped.retail_1m.csv",
+          "bytes": 141899776
+        },
+        {
+          "name": "csv.writeV1ParquetToOpfs.retail_1m.csv",
+          "ms": 2072.9
+        },
+        {
+          "name": "csv.v1.groupByRegion.retail_1m.csv",
+          "p50ms": 58,
+          "minMs": 48.7,
+          "maxMs": 58.3,
+          "runs": 3
+        },
+        {
+          "name": "csv.v1.monthlyTrend.retail_1m.csv",
+          "p50ms": 94.3,
+          "minMs": 94.1,
+          "maxMs": 100.9,
+          "runs": 3
+        },
+        {
+          "name": "csv.v1.distinctProducts.retail_1m.csv",
+          "p50ms": 11.3,
+          "minMs": 11.1,
+          "maxMs": 13.6,
+          "runs": 3
+        },
+        {
+          "name": "csv.v1.topProducts.retail_1m.csv",
+          "p50ms": 45.3,
+          "minMs": 43.2,
+          "maxMs": 48.1,
+          "runs": 3
+        },
+        {
+          "name": "csv.v1CanonicalChecksum.retail_1m.csv",
+          "ms": 6736.6,
+          "rows": 1000000,
+          "sha256": "72e2c9d7f194c8a0a5a29c19f10824dddd15fa1edb58fbbdc2584f3743fda2c0"
+        },
+        {
+          "name": "csv.v1ParquetBytes.retail_1m.csv",
+          "mb": 15.5
+        },
+        {
+          "name": "csv.copyOriginalToOpfsWithSha256.retail_5m.csv",
+          "ms": 6122.9,
+          "bytes": 397353089,
+          "sha256": "36f2497cb8e385872b5ac3972cfe1d05f6067f195801c31c5d4c6215c8a2f739"
+        },
+        {
+          "name": "csv.originalBytes.retail_5m.csv",
+          "mb": 378.9
+        },
+        {
+          "name": "csv.stageAllVarchar.retail_5m.csv",
+          "ms": 8870.8
+        },
+        {
+          "name": "csv.stageRows.retail_5m.csv",
+          "rows": 5000000
+        },
+        {
+          "name": "csv.rowidOrderMismatches.retail_5m.csv",
+          "mismatches": 0
+        },
+        {
+          "name": "csv.failureCount.retail_5m.csv",
+          "ms": 1047
+        },
+        {
+          "name": "csv.typedProjection.retail_5m.csv",
+          "ms": 6258.2
+        },
+        {
+          "name": "csv.duckdbMemoryAfterTyped.retail_5m.csv",
+          "bytes": 677689344
+        },
+        {
+          "name": "csv.writeV1ParquetToOpfs.retail_5m.csv",
+          "ms": 14118.6
+        },
+        {
+          "name": "csv.v1.groupByRegion.retail_5m.csv",
+          "p50ms": 304.4,
+          "minMs": 303.8,
+          "maxMs": 369.6,
+          "runs": 3
+        },
+        {
+          "name": "csv.v1.monthlyTrend.retail_5m.csv",
+          "p50ms": 508.3,
+          "minMs": 416.9,
+          "maxMs": 533.2,
+          "runs": 3
+        },
+        {
+          "name": "csv.v1.distinctProducts.retail_5m.csv",
+          "p50ms": 54.9,
+          "minMs": 49.7,
+          "maxMs": 66.2,
+          "runs": 3
+        },
+        {
+          "name": "csv.v1.topProducts.retail_5m.csv",
+          "p50ms": 251,
+          "minMs": 206.1,
+          "maxMs": 251.5,
+          "runs": 3
+        },
+        {
+          "name": "csv.v1CanonicalChecksum.retail_5m.csv",
+          "ms": 33493,
+          "rows": 5000000,
+          "sha256": "141608f053546e7fa58ec4a805e8dc09f520376d34a9563597bb9875428eb121"
+        },
+        {
+          "name": "csv.v1ParquetBytes.retail_5m.csv",
+          "mb": 77.1
+        }
+      ],
+      "errors": [],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:27:09.507Z"
+    },
+    "timedOut": false,
+    "wallS": 180.8
+  }
+}

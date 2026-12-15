@@ -1,0 +1,455 @@
+{
+  "experiment": "excel-structure",
+  "at": "2026-12-14T19:15:07.588Z",
+  "headless": true,
+  "policy": "strict",
+  "cspMode": "enforce",
+  "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; report-uri /__csp",
+  "browser": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "brands": [
+      "Microsoft Edge 159.0.4402.55",
+      "Not/A)Brand 8.0.0.0",
+      "Chromium 159.0.8154.59"
+    ],
+    "platformVersion": "19.0.0"
+  },
+  "memory": null,
+  "network": {
+    "hosts": {
+      "localhost:4173": 9
+    },
+    "failed": [],
+    "redirects": []
+  },
+  "cspReports": [],
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "page": {
+    "results": {
+      "page": "/excel.html",
+      "params": {
+        "structure": "structure.xlsx,structure.xls,structure_1904.xlsx"
+      },
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "startedAt": "2026-12-14T19:15:06.495Z",
+      "steps": [
+        {
+          "name": "excel.structure.structure.xlsx",
+          "ok": true,
+          "cmd": "structure",
+          "sheetNames": [
+            "Report",
+            "Lookup"
+          ],
+          "date1904": false,
+          "merges": [
+            "A1:I1",
+            "A2:B2",
+            "C2:F2",
+            "G2:H2",
+            "C7:C8"
+          ],
+          "hiddenRows": [
+            6
+          ],
+          "hiddenCols": [
+            "I"
+          ],
+          "ref": "A1:I8",
+          "cells": [
+            {
+              "addr": "A1",
+              "t": "s",
+              "v": "Quarterly Sales Report",
+              "w": "Quarterly Sales Report",
+              "z": "General"
+            },
+            {
+              "addr": "A2",
+              "t": "s",
+              "v": "Order",
+              "w": "Order",
+              "z": "General"
+            },
+            {
+              "addr": "D2",
+              "missing": true
+            },
+            {
+              "addr": "A3",
+              "t": "s",
+              "v": "ID",
+              "w": "ID",
+              "z": "General"
+            },
+            {
+              "addr": "B3",
+              "t": "s",
+              "v": "Date",
+              "w": "Date",
+              "z": "General"
+            },
+            {
+              "addr": "A4",
+              "t": "n",
+              "v": 1001,
+              "w": "1001",
+              "z": "General"
+            },
+            {
+              "addr": "B4",
+              "t": "n",
+              "v": 45658,
+              "w": "01/01/2025",
+              "z": "dd/mm/yyyy"
+            },
+            {
+              "addr": "C4",
+              "t": "s",
+              "v": "North",
+              "w": "North",
+              "z": "General"
+            },
+            {
+              "addr": "D4",
+              "t": "n",
+              "v": 3,
+              "w": "3",
+              "z": "General"
+            },
+            {
+              "addr": "E4",
+              "t": "n",
+              "v": 19.99,
+              "w": "€19.99",
+              "z": "\"€\"#,##0.00"
+            },
+            {
+              "addr": "F4",
+              "t": "n",
+              "v": 0.1,
+              "w": "10.0%",
+              "z": "0.0%"
+            },
+            {
+              "addr": "G4",
+              "t": "b",
+              "v": false,
+              "w": "FALSE",
+              "z": "General"
+            },
+            {
+              "addr": "H4",
+              "t": "n",
+              "v": 53.97,
+              "w": "53.97",
+              "z": "General",
+              "f": "D4*E4*(1-F4)"
+            },
+            {
+              "addr": "A5",
+              "t": "n",
+              "v": 1002,
+              "w": "1002",
+              "z": "General"
+            },
+            {
+              "addr": "G5",
+              "t": "b",
+              "v": true,
+              "w": "TRUE",
+              "z": "General"
+            },
+            {
+              "addr": "H5",
+              "t": "e",
+              "z": "General",
+              "f": "D5*E5*(1-F5)"
+            }
+          ],
+          "hasVBA": false,
+          "wallMs": 119.9
+        },
+        {
+          "name": "excel.structure.structure.xls",
+          "ok": true,
+          "cmd": "structure",
+          "sheetNames": [
+            "Report",
+            "Lookup"
+          ],
+          "date1904": false,
+          "merges": [
+            "A1:I1",
+            "A2:B2",
+            "C2:F2",
+            "G2:H2",
+            "C7:C8"
+          ],
+          "hiddenRows": [],
+          "hiddenCols": [
+            "I"
+          ],
+          "ref": "A1:I8",
+          "cells": [
+            {
+              "addr": "A1",
+              "t": "s",
+              "v": "Quarterly Sales Report",
+              "w": "Quarterly Sales Report",
+              "z": "General"
+            },
+            {
+              "addr": "A2",
+              "t": "s",
+              "v": "Order",
+              "w": "Order",
+              "z": "General"
+            },
+            {
+              "addr": "D2",
+              "missing": true
+            },
+            {
+              "addr": "A3",
+              "t": "s",
+              "v": "ID",
+              "w": "ID",
+              "z": "General"
+            },
+            {
+              "addr": "B3",
+              "t": "s",
+              "v": "Date",
+              "w": "Date",
+              "z": "General"
+            },
+            {
+              "addr": "A4",
+              "t": "n",
+              "v": 1001,
+              "w": "1001",
+              "z": "General"
+            },
+            {
+              "addr": "B4",
+              "t": "n",
+              "v": 45658,
+              "w": "01/01/2025",
+              "z": "dd/mm/yyyy"
+            },
+            {
+              "addr": "C4",
+              "t": "s",
+              "v": "North",
+              "w": "North",
+              "z": "General"
+            },
+            {
+              "addr": "D4",
+              "t": "n",
+              "v": 3,
+              "w": "3",
+              "z": "General"
+            },
+            {
+              "addr": "E4",
+              "t": "n",
+              "v": 19.99,
+              "w": "€19.99",
+              "z": "\"€\"#,##0.00"
+            },
+            {
+              "addr": "F4",
+              "t": "n",
+              "v": 0.1,
+              "w": "10.0%",
+              "z": "0.0%"
+            },
+            {
+              "addr": "G4",
+              "t": "b",
+              "v": false,
+              "w": "FALSE",
+              "z": "General"
+            },
+            {
+              "addr": "H4",
+              "t": "n",
+              "v": 53.97,
+              "w": "53.97",
+              "z": "General"
+            },
+            {
+              "addr": "A5",
+              "t": "n",
+              "v": 1002,
+              "w": "1002",
+              "z": "General"
+            },
+            {
+              "addr": "G5",
+              "t": "b",
+              "v": true,
+              "w": "TRUE",
+              "z": "General"
+            },
+            {
+              "addr": "H5",
+              "t": "z"
+            }
+          ],
+          "hasVBA": false,
+          "wallMs": 86.3
+        },
+        {
+          "name": "excel.structure.structure_1904.xlsx",
+          "ok": true,
+          "cmd": "structure",
+          "sheetNames": [
+            "Report",
+            "Lookup"
+          ],
+          "date1904": true,
+          "merges": [
+            "A1:I1",
+            "A2:B2",
+            "C2:F2",
+            "G2:H2",
+            "C7:C8"
+          ],
+          "hiddenRows": [
+            6
+          ],
+          "hiddenCols": [
+            "I"
+          ],
+          "ref": "A1:I8",
+          "cells": [
+            {
+              "addr": "A1",
+              "t": "s",
+              "v": "Quarterly Sales Report",
+              "w": "Quarterly Sales Report",
+              "z": "General"
+            },
+            {
+              "addr": "A2",
+              "t": "s",
+              "v": "Order",
+              "w": "Order",
+              "z": "General"
+            },
+            {
+              "addr": "D2",
+              "missing": true
+            },
+            {
+              "addr": "A3",
+              "t": "s",
+              "v": "ID",
+              "w": "ID",
+              "z": "General"
+            },
+            {
+              "addr": "B3",
+              "t": "s",
+              "v": "Date",
+              "w": "Date",
+              "z": "General"
+            },
+            {
+              "addr": "A4",
+              "t": "n",
+              "v": 1001,
+              "w": "1001",
+              "z": "General"
+            },
+            {
+              "addr": "B4",
+              "t": "n",
+              "v": 45658,
+              "w": "02/01/2029",
+              "z": "dd/mm/yyyy"
+            },
+            {
+              "addr": "C4",
+              "t": "s",
+              "v": "North",
+              "w": "North",
+              "z": "General"
+            },
+            {
+              "addr": "D4",
+              "t": "n",
+              "v": 3,
+              "w": "3",
+              "z": "General"
+            },
+            {
+              "addr": "E4",
+              "t": "n",
+              "v": 19.99,
+              "w": "€19.99",
+              "z": "\"€\"#,##0.00"
+            },
+            {
+              "addr": "F4",
+              "t": "n",
+              "v": 0.1,
+              "w": "10.0%",
+              "z": "0.0%"
+            },
+            {
+              "addr": "G4",
+              "t": "b",
+              "v": false,
+              "w": "FALSE",
+              "z": "General"
+            },
+            {
+              "addr": "H4",
+              "t": "n",
+              "v": 53.97,
+              "w": "53.97",
+              "z": "General",
+              "f": "D4*E4*(1-F4)"
+            },
+            {
+              "addr": "A5",
+              "t": "n",
+              "v": 1002,
+              "w": "1002",
+              "z": "General"
+            },
+            {
+              "addr": "G5",
+              "t": "b",
+              "v": true,
+              "w": "TRUE",
+              "z": "General"
+            },
+            {
+              "addr": "H5",
+              "t": "e",
+              "z": "General",
+              "f": "D5*E5*(1-F5)"
+            }
+          ],
+          "hasVBA": false,
+          "wallMs": 81.3
+        }
+      ],
+      "errors": [],
+      "cspViolations": [],
+      "finishedAt": "2026-12-14T19:15:06.787Z"
+    },
+    "timedOut": false,
+    "wallS": 1.2
+  }
+}
