@@ -1,0 +1,9 @@
+# Store text with LF in the repository and check it out with LF on every OS, so Windows working
+# copies match CI (Linux) and Biome's formatting.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.wasm binary
