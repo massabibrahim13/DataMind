@@ -1,6 +1,10 @@
-@import "tailwindcss";
+/* Class detection is limited to the app sources, so edits to docs or other repository files cannot change the
+   generated CSS or the asset names (DECISIONS OD-16). */
+@import "tailwindcss" source(none);
 @import "tw-animate-css";
 @import "./ui/shadcn-tailwind.css";
+@source "../src";
+@source "../index.html";
 
 @custom-variant dark (&:is(.dark *));
 
