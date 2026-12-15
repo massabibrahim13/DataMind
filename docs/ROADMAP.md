@@ -12,10 +12,14 @@
 2. Write a short implementation plan in the PR or issue, with scope, files and risks.
 3. Implement only the milestone scope. No unrelated refactors.
 4. Write and run tests at the levels in [TESTING_STRATEGY](TESTING_STRATEGY.md). Fix failures.
-5. Verify in a real browser against the production build (`vite preview` with production
-   headers), then on the Pages preview deployment.
-6. Update the docs: requirements status, DECISIONS (with any measured numbers), this roadmap.
-7. Report what was done, what was verified and how, what remains, and any newly discovered risks.
+5. Verify in a real browser against the production build (`npm run serve:dist`, which applies
+   the production headers), then on the Pages preview deployment.
+6. Run the design review in [UI_UX_SPEC](UI_UX_SPEC.md) §11 on every new or changed screen, and
+   fix what it finds. The design, UX and writing standards (UI_UX_SPEC §1, §10) apply to every
+   milestone from M1 to M7.
+7. Update the docs: requirements status, DECISIONS (with any measured numbers), this roadmap.
+8. Report what was done, what was verified and how, the design review result, what remains, and
+   any newly discovered risks.
 
 A milestone is **not done** until its exit criteria are verified by automated tests and a manual
 check on the deployed preview. "Done" never means "looks right in the UI". No fake buttons: a
@@ -126,8 +130,8 @@ Not covered by the spikes, so carried as open items:
 | 6 Tests | **Done.** Local: 8 E2E tests, zero CSP violations, request allowlist (our origin plus the pinned engine path only) | `npm run e2e` |
 | 7 CI | **Green on PR #1** (57 s on `ubuntu-24.04`: Biome, TS 7, unit, build, audit, all 8 smoke tests in Playwright's Chromium) | GitHub Actions run 49520995783 |
 | 8 Deployment | **Project created by the user** (Pages, Git-connected, production `main`). The slug `datamind-analytics` was available: `datamind-analytics.pages.dev` resolves to Cloudflare. The first `main` build failed as expected, because `main` has no `package.json` until PR #1 is merged. | DNS, build log |
-| 9 Real-origin verification | Pending step 8 (`DM_BASE_URL=… npm run e2e`) | — |
-| 10 Docs | Updated for steps 1–7; pages.dev numbers pending | — |
+| 9 Real-origin verification | **Preview verified:** 8 of 8 smoke tests pass on `529d272a.datamind-analytics.pages.dev` with zero CSP violations; cold load 4.3–4.7 s, warm 1.8 s. One finding, OD-14 (cache header on missing assets), awaits a decision. **Production** is verified after PR #1 is merged. | `DM_BASE_URL` run, DECISIONS §7 |
+| 10 Docs | Updated for steps 1–9, plus the permanent design, UX and writing standards (UI_UX_SPEC §1, §10, §11; CLAUDE.md) | This PR |
 
 **Exit criteria**
 
@@ -346,6 +350,8 @@ in current Chrome or Edge (AI path) and current Firefox (non-AI path). Safari is
    - CI green
    - engine line coverage ≥ 90%
    - zero serious or critical axe violations on primary screens
+   - the design review (UI_UX_SPEC §11) passed on every primary screen, with no em dashes in
+     user-facing text
    - NFR-PERF targets met or deviations documented in DECISIONS
 10. **Honesty.** No placeholder features are visible. Limits (dataset size, hardware, model
     download, persistence) are stated in the UI and README.
