@@ -469,11 +469,14 @@ only (FEASIBILITY §6). Tiers follow DECISIONS ADR-018.
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
 /sw.js
   Cache-Control: no-cache
 ```
+
+No rule sets long-lived caching. Pages applies `_headers` to the SPA fallback as well, so a
+one-year rule on `/assets/*` would also cache `index.html` under the name of a missing asset.
+Hashed assets therefore use the Pages default (`max-age=0, must-revalidate`, revalidated by
+ETag). See DECISIONS OD-14 and FEASIBILITY §8.
 
 A local server sent this policy, with identical directives, in the M0 spikes. Every directive
 choice below is backed by a measurement (FEASIBILITY §3).

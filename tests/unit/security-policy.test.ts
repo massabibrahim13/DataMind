@@ -75,11 +75,16 @@ describe('public/_headers', () => {
     expect(csp.get('form-action')).toEqual(["'none'"]);
   });
 
-  it('serves sw.js without caching and hashed assets as immutable', () => {
+  it('serves sw.js without caching', () => {
     expect(headersForPath(rules, '/sw.js').get('cache-control')).toBe('no-cache');
-    expect(headersForPath(rules, '/assets/index-abc.js').get('cache-control')).toBe(
-      'public, max-age=31536000, immutable',
+  });
+
+  it('sets no long-lived caching, because Pages applies the rules to the SPA fallback (OD-14)', () => {
+    expect(headersForPath(rules, '/assets/index-abc.js').get('cache-control')).toBeUndefined();
+    const cacheValues = rules.flatMap((rule) =>
+      rule.set.filter(([name]) => name.toLowerCase() === 'cache-control').map(([, value]) => value),
     );
+    for (const value of cacheValues) expect(value).not.toMatch(/immutable|max-age=[1-9]/);
   });
 });
 

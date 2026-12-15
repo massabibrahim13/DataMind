@@ -1,13 +1,13 @@
 # Security headers for Cloudflare Pages. The policy and the evidence for every source are in
 # docs/ARCHITECTURE.md §10.1. Adding a host, 'unsafe-eval', or blob: in worker-src/connect-src needs a DECISIONS
 # entry and approval. Limits: 100 rules, 2,000 characters per line.
+# No long-lived Cache-Control here: Pages applies these rules to the SPA fallback too, so a missing hashed asset
+# would be cached as index.html (DECISIONS OD-14). Hashed assets use the Pages default and revalidate by ETag.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/ https://huggingface.co/mlc-ai/ https://*.hf.co https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
 /sw.js
   Cache-Control: no-cache
