@@ -501,3 +501,41 @@ names automatically across the repository, so it picked up the word "shadow" fro
 text. Every JS chunk name changed as well, and their contents differ only in the chunk names they
 reference. As a result, a documentation-only commit produces new asset URLs for the whole app
 (OD-16).
+
+### 9.5 Adopted on PR #1 (OD-15 and OD-16)
+
+Measured on 2026-12-15 after both changes were committed: OD-15 in `09eb46c`, OD-16 in `07f227d`.
+
+**OD-15 on the Pages preview `828509f6.datamind-analytics.pages.dev`** (`curl` and the smoke suite):
+
+| Request | Result |
+|---|---|
+| `/assets/index-doesnotexist.js`, `/assets/sub/dir/missing.css` | **404**, `text/html`, `Cache-Control: no-store`, the CSP and every other `_headers` value |
+| `/`, `/library`, `/library/some/deep/path` | 200 with `index.html` (SPA fallback) |
+| `/sw.js` | 200, `no-cache` |
+
+- The smoke suite passed 9 of 9 on the preview, including the new OD-15 test (cold 7.0 s, warm
+  2.5 s, one run), and 9 of 9 locally against `scripts/serve-dist.ts`, which now applies the
+  same rule.
+- The new test detects a regression: with `dist/assets/404.html` removed, it fails with
+  "expected 404, received 200".
+
+**OD-16, measured from a clean install** (`npm ci`, 225 packages, on the dev laptop). A probe edit
+added Tailwind-like words (`skew-y-3`, `bg-lime-300`, `shadow-2xl`, `grid-cols-7` and others) to
+`docs/UI_UX_SPEC.md`, and after the change also to `README.md`. The edit was reverted after each
+build.
+
+| | Before (`09eb46c`) | After (`07f227d`) |
+|---|---|---|
+| `dist/` files changed by the docs-only edit | **13 of 23** (the CSS, every JS chunk, `index.html`) | **0 of 23** (every SHA-256 identical) |
+| CSS size | 37,364 bytes | 34,800 bytes |
+
+- The change removed 16 class selectors and added none: `.collapse .visible .fixed .static
+  .contents .hidden .table .resize .rounded .ordinal .shadow .ring .filter .transition .ease-out
+  .paused`. None appears as a standalone class token in `src/` or `index.html`, so docs and other
+  repository files alone had produced them.
+- Builds are reproducible on one platform, but not byte-identical across platforms. The Windows
+  build and Cloudflare's Linux build of `07f227d` have the same class selectors. Their colour
+  fallbacks generated from the `oklch` tokens differ in the last decimal places (for example
+  `lab(40.4251% 10.4691 -56.2597)` against `10.469`). So their asset names differ, while the
+  rendering does not.
