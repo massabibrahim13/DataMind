@@ -124,8 +124,8 @@ Not covered by the spikes, so carried as open items:
 | 4 Engine loader | **Done**, plus the ADR-019 no-service-worker fallback, a hard-reload claim path, and an explicit download stage for clear SRI errors | 55 unit tests; E2E cold, warm, hard reload, fallback, tampered file |
 | 5 Headers | **Done.** Exact §10.1 policy. `'unsafe-inline'` kept for styles, measured (OD-11) | Unit test against §10.1; E2E header checks, including a deep link |
 | 6 Tests | **Done.** Local: 8 E2E tests, zero CSP violations, request allowlist (our origin plus the pinned engine path only) | `npm run e2e` |
-| 7 CI | **Written** (`.github/workflows/ci.yml`); first run happens on push | — |
-| 8 Deployment | **Waiting for the user**: create the Pages project and connect the repo | — |
+| 7 CI | **Green on PR #1** (57 s on `ubuntu-24.04`: Biome, TS 7, unit, build, audit, all 8 smoke tests in Playwright's Chromium) | GitHub Actions run 49520995783 |
+| 8 Deployment | **Project created by the user** (Pages, Git-connected, production `main`). The slug `datamind-analytics` was available: `datamind-analytics.pages.dev` resolves to Cloudflare. The first `main` build failed as expected, because `main` has no `package.json` until PR #1 is merged. | DNS, build log |
 | 9 Real-origin verification | Pending step 8 (`DM_BASE_URL=… npm run e2e`) | — |
 | 10 Docs | Updated for steps 1–7; pages.dev numbers pending | — |
 
