@@ -1,6 +1,10 @@
 // Serves dist/ the way Cloudflare Pages does for this app, for local and CI end-to-end tests:
 // - headers from dist/_headers (copied from public/_headers by Vite), matched per Pages rules
-// - unknown paths fall back to index.html with status 200 (Pages SPA behaviour when there is no 404.html)
+// - a missing file gets the nearest 404.html found walking up from its path, with status 404 and
+//   `Cache-Control: no-store`, as Pages answers (measured, FEASIBILITY §9.3). dist/assets/404.html covers /assets/.
+// - when there is no such 404.html, unknown paths fall back to index.html with status 200 (Pages SPA behaviour,
+//   which needs no top-level 404.html)
+// Pages' "pretty URL" redirects (/assets/404.html to /assets/404) are not reproduced; the app does not rely on them.
 // `vite preview` ignores _headers, so it must not be used for CSP tests.
 //
 // Test mode (--report-csp or DM_REPORT_CSP=1) appends `report-uri /__csp` to the CSP, so violations from workers
@@ -46,6 +50,17 @@ async function resolveFile(pathname: string): Promise<string | null> {
   }
 }
 
+/** The 404.html Pages would serve for a missing path: the nearest one in the path's directories, up to the root. */
+async function nearestNotFoundPage(pathname: string): Promise<string | null> {
+  let dir = pathname;
+  while (dir) {
+    dir = dir.slice(0, dir.lastIndexOf('/'));
+    const page = await resolveFile(`${dir}/404.html`);
+    if (page) return page;
+  }
+  return null;
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${PORT}`);
 
@@ -72,14 +87,17 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  const file = (await resolveFile(url.pathname)) ?? join(DIST, 'index.html');
+  const found = await resolveFile(url.pathname);
+  const notFoundPage = found ? null : await nearestNotFoundPage(url.pathname);
+  const file = found ?? notFoundPage ?? join(DIST, 'index.html');
   const headers = headersForPath(rules, url.pathname);
   if (REPORT_CSP && headers.has('content-security-policy')) {
     headers.set('content-security-policy', `${headers.get('content-security-policy')}; report-uri /__csp`);
   }
+  if (notFoundPage) headers.set('cache-control', 'no-store');
   headers.set('content-type', MIME[extname(file)] ?? 'application/octet-stream');
   headers.set('content-length', String((await stat(file)).size));
-  res.writeHead(200, Object.fromEntries(headers));
+  res.writeHead(notFoundPage ? 404 : 200, Object.fromEntries(headers));
   if (req.method === 'HEAD') res.end();
   else createReadStream(file).pipe(res);
 });

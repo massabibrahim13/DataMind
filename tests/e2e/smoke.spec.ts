@@ -47,6 +47,51 @@ test('serves the security headers from _headers', async ({ page }) => {
   expect(sw.headers()['content-security-policy']).toBeDefined();
 });
 
+test('a missing file under /assets/ is a real 404 with the security headers, and deep links still load the app (OD-15)', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const rules = parseHeadersFile(readFileSync('public/_headers', 'utf8'));
+  for (const path of ['/assets/index-doesnotexist.js', '/assets/sub/dir/missing.css']) {
+    const response = await page.request.get(path);
+    expect(response.status(), path).toBe(404);
+    const headers = response.headers();
+    expect(headers['content-type'], path).toContain('text/html');
+    // No-store, so a browser never keeps this answer under the name of an asset that a later deploy may bring back.
+    expect(headers['cache-control'], path).toBe('no-store');
+    const expected = headersForPath(rules, path);
+    expect((headers['content-security-policy'] ?? '').replace(/; report-uri \/__csp$/, ''), path).toBe(
+      expected.get('content-security-policy'),
+    );
+    for (const name of [
+      'x-content-type-options',
+      'referrer-policy',
+      'permissions-policy',
+      'cross-origin-opener-policy',
+    ]) {
+      expect(headers[name], `${path} ${name}`).toBe(expected.get(name));
+    }
+    expect(await response.text(), path).toContain('File not found');
+  }
+
+  // App routes, including unknown nested ones that the app itself answers, keep the SPA fallback.
+  for (const path of ['/library', '/library/some/deep/path']) {
+    const response = await page.request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(await response.text(), path).toContain('src="/theme-init.js"');
+  }
+
+  // The 404 page renders under the enforced CSP without violations.
+  const seen = await monitor(context, page);
+  const response = await page.goto('/assets/index-doesnotexist.js');
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'File not found' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open DataMind' })).toHaveAttribute('href', '/');
+  expect(seen.violations).toEqual([]);
+  await assertNoServerCspReports(page, baseURL);
+});
+
 test('the shell loads, and the engine reaches ready cold and warm, with zero CSP violations', async ({
   page,
   context,
