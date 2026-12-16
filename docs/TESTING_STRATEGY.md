@@ -21,7 +21,7 @@ production.
 | Property-based | fast-check (inside Vitest) | Node | Invariants of transforms and versioning on random tables | ✓ every push (bounded runs); nightly (extended) |
 | Reference oracle | Vitest comparing against committed JSON produced by Python (uv) | Node | Statistics and ML correctness vs pandas, scipy, statsmodels, scikit-learn | ✓ (expected values committed; regenerated manually) |
 | Browser integration | Vitest browser mode (Playwright Chromium) | Real browser | OPFS, Dexie, workers, SheetJS in a worker, Web Locks, quota handling, commit protocol | ✓ every push |
-| End-to-end | Playwright | `dist/` served by `scripts/serve-dist.mjs`, which **applies `public/_headers`**. `vite preview` ignores `_headers`, so it is not used for E2E. The smoke suite also runs against the deployed Pages preview URL. | User flows, privacy network test, CSP (zero violations), persistence across reloads, export/import, the **no-WebGPU suite** (NFR-AI-001) | ✓ every push (smoke); full suite on PR |
+| End-to-end | Playwright | `dist/` served by `scripts/serve-dist.ts`, which **applies `public/_headers`** and Pages' not-found rules (the nearest `404.html`, otherwise the SPA fallback). `vite preview` ignores `_headers`, so it is not used for E2E. The smoke suite also runs against the deployed Pages preview URL. | User flows, privacy network test, CSP (zero violations), persistence across reloads, export/import, the **no-WebGPU suite** (NFR-AI-001) | ✓ every push (smoke); full suite on PR |
 | Accessibility | @axe-core/playwright + keyboard scripts | Real browser | WCAG checks on primary screens, focus order, dialogs | ✓ PR |
 | Visual regression | Playwright screenshots (light and dark) | Real browser | Shell, tables, charts, dialogs | ✓ PR (threshold-based) |
 | Agent evals | Custom runner (Playwright-driven, real WebGPU) | Local machine with a GPU | Intent, tool selection, verification, refusals, injection, latency | ✗ manual per milestone or model change |
@@ -126,14 +126,15 @@ decisions, row counts, rejects and errors.
 
 | Test | Assertion |
 |---|---|
-| **Network privacy (E2E)** | With Playwright request interception during full flows (import, clean, explore, dashboard, advisor with the Fake provider, export): every request matches a `connect-src` source in ARCHITECTURE §10.1, **including requests made by the service worker** (`PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS`), and **no request URL or body contains the fixture's unique canary strings** |
+| **Network privacy (E2E)** | With Playwright request interception during full flows (import, clean, explore, dashboard, advisor with the Fake provider, export): every request matches a `connect-src` source in ARCHITECTURE §10.1, **including requests made by the service worker** (visible to `context.on('request')` without any flag in Playwright 1.66, measured in M0 Part B), and **no request URL or body contains the fixture's unique canary strings** |
 | **No-WebGPU suite (NFR-AI-001)** | The complete v0.1 E2E suite runs with WebGPU unavailable (an init script removes `navigator.gpu`, and Chromium runs with WebGPU disabled). Every deterministic flow passes, Guided Ask answers the reference questions, and there are zero requests to model hosts. |
 | CSP present and strict | The built `_headers` parses, fits the Pages limits (≤ 100 rules, ≤ 2,000 characters per line), and contains no `'unsafe-eval'` and no `blob:` in `connect-src` or `worker-src`. A `securitypolicyviolation` listener records **zero violations** during every E2E flow. A test page attempting `fetch('https://example.com')` is blocked. |
+| **CSP violation channels** (M0 Part B) | Three channels are combined, because no single one sees everything: (1) a `securitypolicyviolation` listener in the page, (2) CSP messages on the page console, and (3) locally only, `scripts/serve-dist.ts --report-csp` appends `report-uri /__csp` and the test asserts the collected reports are empty. **Measured:** a violation inside the service worker reached only channel 3. A deployed site has no report collector, so against `DM_BASE_URL` worker and service-worker violations show up only indirectly: a failed engine stage, or a request outside the allowlist. The deployed run therefore also asserts that the served CSP equals `public/_headers` byte for byte, which carries the local result over to the deployment. |
 | Injection fixtures | Imported headers and values render as literal text (DOM assertions). The advisor with the Fake provider replaying malicious outputs never renders links or images. The verifier removes claims with URLs. The Interpret schema rejects non-enum columns. |
 | Formula injection | Exported CSV and XLSX cells beginning with `= + - @ \t \r` are escaped |
 | Hostile files | Zip bomb, oversize and truncated files are rejected before a full parse, within the time limit, and the worker is terminated cleanly |
 | Workspace import | Tampered hash, wrong format version, oversized entries and malformed JSON are each rejected with a specific error |
-| Dependencies | `npm audit --audit-level=high` in CI. A size check fails if any `dist/` file is ≥ 24 MiB. The service worker's SRI check is tested with a tampered engine binary, which must be refused and must not be cached. The build-time hash check of the vendored parquet extension fails on a modified file. |
+| Dependencies | `npm audit --omit=dev` in CI (runtime dependencies, any severity). A size check fails if any `dist/` file is ≥ 24 MiB. The service worker's SRI check is tested with a tampered engine binary, which must be refused and must not be cached (E2E, M0 Part B). The build-time hash check of the vendored parquet extension fails on a modified file (checked by hand in M0 Part B: exit 1, existing file untouched). Static guards (`tests/unit/security-policy.test.ts`): the `_headers` CSP equals ARCHITECTURE §10.1 exactly, the engine version is pinned identically in `package.json`, `sw.js` and the app, React stays out of `src/engine` and `src/agent`, and WebLLM is imported only by its provider and the LLM worker. |
 
 ## 7. Agent testing
 
@@ -172,14 +173,16 @@ decisions, row counts, rejects and errors.
 ## 10. CI pipeline (GitHub Actions)
 
 ```
-push / PR
- ├─ install (npm ci, cache)                                     ~1 min
- ├─ biome check · tsc --noEmit                                  ~1 min
- ├─ vitest (unit + engine + property[bounded] + oracle)         ~3 min
- ├─ build (vite) · dist size check (< 24 MiB per file)          ~1 min
- ├─ vitest browser (chromium)                                   ~3 min
- ├─ playwright e2e smoke (+ full suite, axe, visual on PR)      ~5–10 min
- └─ npm audit (high)
+push / PR                                    (.github/workflows/ci.yml; in place from M0 Part B)
+ ├─ install (npm ci, cache)
+ ├─ biome ci · tsc --noEmit (TypeScript 7)
+ ├─ vitest (unit; engine, property and oracle tests join from M1)
+ ├─ build: vendor + hash-check parquet ext · vite · dist size check (< 24 MiB per file)
+ ├─ npm audit --omit=dev
+ ├─ playwright smoke on Chromium (production build, enforced _headers, CSP report collector)
+ ├─ later: vitest browser, full E2E suite, axe, visual, Firefox and WebKit jobs
+ └─ on failure: Playwright report uploaded as an artifact (7 days)
+Actions are pinned to commit SHAs. The workflow token is read-only.
 Cloudflare Pages: builds every push; main → production, PR → preview URL
 Branch protection: main requires the CI checks to pass
 ```

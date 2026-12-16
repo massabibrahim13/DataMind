@@ -61,8 +61,25 @@ That result is why Guided Ask is the default. The numbers are in
 
 | Path | Contents |
 |---|---|
+| [src/](src/) | The app: shell and routes, the framework-free engine (`src/engine/`), and UI components |
+| [public/](public/) | Security headers (`_headers`) and the service worker that loads the engine |
+| [scripts/](scripts/) | Build and test tooling: extension vendoring with a hash check, the dist size check, and a local server that applies `_headers` |
+| [tests/](tests/) | Unit tests and the Playwright smoke test |
 | [docs/](docs/) | Product brief, requirements, architecture, data integrity, agent design, UI spec, roadmap, testing strategy, decisions |
 | [spikes/m0-feasibility/](spikes/m0-feasibility/) | Throwaway experiment harness and raw results from M0. This is not app code. |
+
+## Development
+
+Requires Node 24.
+
+```sh
+npm ci
+npm run dev          # development server (no CSP; check CSP behaviour on the build)
+npm run build        # production build in dist/
+npm test             # unit tests
+npm run e2e          # smoke test of the build with the production headers enforced
+                     # (uses an installed Edge; DM_BROWSER_CHANNEL=chrome uses Chrome)
+```
 
 ## License
 

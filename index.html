@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="DataMind: a data analyst in your browser. Files are processed on this device and are not uploaded." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>DataMind</title>
+    <!-- Applies the saved theme before first paint. A file, not an inline script: script-src is 'self' only. -->
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>DataMind needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

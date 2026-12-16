@@ -270,7 +270,8 @@
     | Fetch, verify, then a `blob:` URL | **Fails.** The DuckDB worker's `fetch(blob:)` is governed by **`connect-src`**, not `worker-src`. The page then **hangs** instead of throwing. |
     | Service worker | Works with **no CSP change at all** |
 - **Decision.**
-  - A ~60-line service worker answers the same-origin request `/engine/duckdb-eh.wasm`.
+  - A ~60-line service worker answers the same-origin request `/engine/1.32.0/duckdb-eh.wasm`. The
+    version is in the path, so an upgrade never serves a stale cached file.
   - It fetches the file from `https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/dist/duckdb-eh.wasm`
     with `integrity: "sha256-TCIb+lnBHyTb11DnDJC5JS7KbuxWM5Nuai7HZuVf2Hk="`, `mode: "cors"`
     and `credentials: "omit"`.
@@ -289,7 +290,15 @@
     to the direct CDN URL, which works under the same policy **without** the integrity check.
     The fallback is visible in the engine status details. *(Unverified in which browsers this
     occurs; checked in M1 on Firefox.)*
-- **Status:** Accepted (measured, FEASIBILITY §3).
+- **Implementation (M0 Part B).** `public/sw.js` and `src/engine/duckdb/`:
+  - The loader first fetches the engine path itself (stage `engine-download`), so a failed download or
+    SRI check is reported as such, not as a misleading wasm compile error. The service worker marks
+    its responses with `X-DataMind-Engine`, so a fallthrough to the SPA's `index.html` is detected.
+  - After a hard reload the page is uncontrolled, so the loader asks the active worker to claim it.
+  - On activation the worker deletes other `engine-*` caches and entries for unpinned versions.
+  - Concurrent requests share one download.
+  - Measured: cold, warm, hard reload, the fallback and a tampered file (§7).
+- **Status:** Accepted (measured, FEASIBILITY §3; implementation measured in M0 Part B, §7).
 
 ### ADR-020 — Self-host the DuckDB parquet extension
 - **Context.**
@@ -417,18 +426,21 @@
 | ID | Question | Recommendation | Decided by / when |
 |---|---|---|---|
 | OD-1 | Default model tier | **Superseded by OD-12 and ADR-018.** Qwen3.5-0.8B is dropped (measured); 1.7B/2B are unmeasured. | Closed 2026-12-15 |
-| OD-2 | TypeScript 7 or 6 | TS 7 if Vite, Vitest and editor tooling work cleanly, else 6.x | M0 |
+| OD-2 | TypeScript 7 or 6 | **Decided: TypeScript 7.0.2** (measured, M0 Part B). `tsc --noEmit` passes over the app, the generated TanStack route tree, the build scripts and the configs in about 4 s, and a planted type error is reported. No installed package imports `typescript`, so the missing TS 7 JavaScript API breaks nothing: Vite 8, the TanStack Router plugin, Biome 2.6, Vitest 5 and Playwright 1.66 do not use it. | Closed 2026-12-15 |
 | OD-3 | DuckDB-WASM stable 1.32.0 vs newer dev build | **Decided: stable 1.32.0** (DuckDB v1.4.3). S1 found no blocking bug. The parquet issue is solved by ADR-020. | Closed 2026-12-15 |
 | OD-4 | GitHub repository public or private | **Decided: public** (user, 2026-12-14) | Closed |
-| OD-5 | Pages project name, which sets the subdomain | **Decided: `datamind-analytics`** (user, 2026-12-15). The product name stays DataMind (ADR-024). Availability is confirmed at project creation. | Closed (confirm in M0 Part B) |
+| OD-5 | Pages project name, which sets the subdomain | **Decided: `datamind-analytics`** (user, 2026-12-15). The product name stays DataMind (ADR-024). Availability confirmed on 2026-12-15, when the project was created. | Closed |
 | OD-6 | Advanced analytics engine (JS/WASM vs Pyodide) | JS/WASM + oracle (ADR-011) | M8 spike |
 | OD-7 | Cross-origin isolation for threads | Not in v1 | After M4 benchmarks |
 | OD-8 | Low disk space on drive C: | **Resolved.** The user freed space (10.7 GB free). Spike profiles, fixtures and the npm cache live on D:. | Closed |
 | OD-9 | Self-host WebLLM model libraries on Pages instead of raw.githubusercontent.com | **Decided: yes, in M7** (review finding M9). They are pinned by hash, and the CSP source is then removed. | Closed (work in M7) |
 | OD-10 | Decision-tree implementation (FR-AN-011) | `ml-cart` (MIT) vs own CART, both checked against the scikit-learn oracle | M8 spike |
-| OD-11 | `style-src 'unsafe-inline'` | Remove it if the M0 shell and shadcn/Radix components run without CSP violations | M0 Part B |
+| OD-11 | `style-src 'unsafe-inline'` | **Decided: keep it** (measured, M0 Part B). Without it the shell renders with zero violations, but opening a Radix dropdown menu raised two `style-src-elem` violations per open: Radix's scroll lock (`react-remove-scroll`) inserts a `<style>` element whose content depends on the scrollbar width, so a fixed hash cannot allow it, and a static nonce on a static site would be public. Every modal Radix component (dialogs, menus) uses the same mechanism. React `style` props are not affected. The remaining risk is CSS injection, which needs injected markup; React renders data as text only. | Closed 2026-12-15 |
 | OD-12 | Whether free-text Ask is the default entry, and whether WebLLM stays in v0.1 | **Decided: ADR-018** (user, 2026-12-15). WebLLM stays in v0.1 as an optional feature labelled Experimental. Guided Ask and the deterministic narrator are the defaults, the model never loads automatically, no model size is promised until measured, and a lost GPU turns AI off until reload. The M7 tier gate can promote a tier later. | Closed 2026-12-15 |
 | OD-13 | License of the public repository | **Decided: MIT** (user, 2026-12-15). Commits use the GitHub no-reply address. | Closed 2026-12-15 |
+| OD-14 | Cache policy for `/assets/*` | **Decided: no long-lived caching; hashed assets use the Pages default** (user, 2026-12-15; measured, FEASIBILITY §9). Pages applies `_headers` to the SPA fallback, so the old one-year `immutable` rule also cached `index.html` under the name of any missing asset. The rule is removed, and a unit test fails if any rule sets `immutable` or a non-zero `max-age`. Assets are now `max-age=0, must-revalidate` with an ETag. On a return visit the browser revalidates the 8 hashed assets with 304s (about 0.87 KB each). Measured over 14 interleaved runs per policy on the Pages preview: shell visible 240 ms with the rule against 247 ms without it, engine ready 2,119 ms against 2,134 ms (medians, within run-to-run noise). | Closed 2026-12-15 |
+| OD-15 | Real 404 responses for missing files under `/assets/` | **Decided: adopted** (user, 2026-12-15; commit `09eb46c`). `public/assets/404.html` makes Pages answer a missing `/assets/…` file with 404, `no-store` and the full security headers, while app routes keep the SPA fallback. `scripts/serve-dist.ts` applies the same rule, and an E2E test covers both cases. Verified locally and on the Pages preview (FEASIBILITY §9.3, §9.5). A stale chunk now fails with a clear 404 instead of HTML parsed as a script. | Closed 2026-12-15 |
+| OD-16 | Scope of Tailwind's class detection | **Decided: adopted** (user, 2026-12-15; commit `07f227d`). `src/index.css` uses `source(none)` with `@source` entries for `src/` and `index.html`. From a clean install, a docs-only edit changed 13 of 23 `dist/` files before and 0 of 23 after. The CSS lost 16 selectors that only the docs had produced, and none that the app uses. On Cloudflare, a docs-only commit deployed with all 23 served files byte-identical (FEASIBILITY §9.4, §9.5). | Closed 2026-12-15 |
 
 ---
 
@@ -494,6 +506,7 @@
 | R21 | Microsecond timestamps lose precision through Arrow JS (measured) | Medium | Medium | Timestamps are formatted in SQL or fetched as `epoch_us`. A unit test covers it. |
 | R22 | The in-browser model is too slow on integrated GPUs for a pleasant Ask experience. **Measured** on the UHD 620 (about 2 min per question). | High | Medium | Guided Ask as default where the tier gate fails, the deterministic narrator, and visible progress and cancel |
 | R23 | WebLLM inference triggers a GPU driver reset (Windows TDR) on integrated GPUs. **Observed repeatedly in M0** on the UHD 620, intermittently, on ordinary 585-token calls: the device is lost, the engine is disposed, and the reset affects the whole machine's display for a moment. | High (on the UHD 620; rate in FEASIBILITY §6) | High | Model loads only on explicit user action; one model at a time (Web Lock); on `device.lost` switch to Guided Ask, never auto-reload, and keep the model off after a second loss in a session (AGENT_DESIGN §14) |
+| R24 | Cloudflare steers new Git-connected projects to Workers Builds. The Pages docs say "For new Git-connected web applications, use Workers Builds", and the dashboard's Create menu now offers Pages only through a secondary page. No deprecation of Pages is announced (checked 2026-12-15). | Medium | Medium | Stay on Pages as approved (ADR-024, OD-5). The app depends only on static hosting, `_headers` and the SPA fallback, which Workers static assets also provide, so a later move is a hosting change, not a code change. It would change the URL (to `*.workers.dev` under the account subdomain) and needs a DECISIONS entry and user approval. Re-check the Pages docs at each milestone. |
 
 ---
 
@@ -547,6 +560,35 @@ this table.
 | Qwen3.5-0.8B Interpret accuracy (10 questions) | Scope 0/10, intent 4/8, column mapping 1/7 | §6.6 |
 | GPU driver resets (TDR) during WebLLM runs | 6 in 6 runs after a first clean 27-call run; in-page recovery failed 3 of 3 | §6.7 |
 
+**M0 Part B (2026-12-15)**, production build served locally by `scripts/serve-dist.ts` with the enforced
+`_headers`, Edge 159, measured by the Playwright smoke test (`tests/e2e/smoke.spec.ts`). The Pages
+preview numbers follow in the second table.
+
+| Measurement | Value | Source |
+|---|---|---|
+| Engine load through the app shell, cold (includes the jsDelivr download) / warm | 4.6–4.7 s / 1.6–1.8 s; 3.5–3.8 s in screenshot runs. One cold run of the WebGPU-hidden test took 1.1 min against 4.7–5.9 s in four other runs; the cause was not isolated (likely the CDN). | smoke test log |
+| Hard reload (Shift+F5 through CDP `Page.reload ignoreCache`) | The page starts uncontrolled; the loader asks the active service worker to claim it; the engine reaches ready | smoke test |
+| No service worker (API hidden) | The direct-URL fallback reaches ready under the same enforced CSP with zero violations; the status details say the file was not integrity-checked (U10, Chromium only) | smoke test |
+| Tampered engine bytes in place of the jsDelivr response | Refused by the service worker's SRI check; the status reads "Downloading the analysis engine failed: … integrity check failed"; nothing is cached (U14, Chromium only) | smoke test |
+| A CSP violation inside the service worker (jsDelivr removed from `connect-src`) | Reported only through `report-uri`, not on the page console or the service worker console; the engine fails with a stated reason | one-off probe |
+| `style-src` without `'unsafe-inline'` | Shell: 0 violations. Opening the Radix dropdown: 2 `style-src-elem` violations per open | OD-11 |
+| TypeScript 7.0.2 `tsc --noEmit` | Passes in about 4 s over 31 files | OD-2 |
+| `dist/` | 22 files, 4.41 MiB in total, largest 2.90 MiB (the parquet extension). Main JS 435 KB (144 KB gzip); DuckDB JS in a lazy 191 KB chunk (44 KB gzip) plus its 773 KB worker; Inter Latin fonts 133 KB | build output |
+| `npm audit` | 0 vulnerabilities, runtime and all dependencies | 2026-12-15 |
+
+**M0 Part B on the Pages preview (2026-12-15)**: deployment `529d272a.datamind-analytics.pages.dev` of commit
+`c887d4e`, Edge 159 from the dev laptop, `DM_BASE_URL` smoke run plus a cold-load script that records request
+timings, including the service worker's fetch. This verifies U2 for the engine.
+
+| Measurement | Value | Source |
+|---|---|---|
+| Smoke suite against the preview | 8 of 8 pass in 1.3 min, zero CSP violations on the page channels, every request inside the allowlist. The local `report-uri` collector does not exist on Pages, so a violation inside the service worker would be seen only as a failed engine load. | `DM_BASE_URL` run |
+| Engine load, cold / warm | Cold 4.3, 4.3 and 4.7 s in three runs; warm 1.8 s. The smoke run's cold load, the first load after the deploy, took 22.3 s; its cause was not captured. | cold-load script, smoke log |
+| Cold-load breakdown | Engine wasm from jsDelivr through the service worker: 5,068 KiB transferred (compressed), 2.1–2.2 s, first byte after 0.54–0.58 s. Parquet extension from Pages: 666 KiB transferred (2.90 MiB file, compressed by Pages), 0.22–0.24 s. App JS and fonts: under 0.15 s each. | cold-load script |
+| Headers on `/`, a deep link, `/sw.js`, the extension and a missing path | All carry the exact §10.1 CSP and the other `_headers` values. `/sw.js` is `no-cache`; the extension is `application/wasm`. Pages adds `Access-Control-Allow-Origin: *` to every response (harmless: everything served is public static files and no credentials are used) and `X-Robots-Tag: noindex` on preview URLs. | `curl` |
+| SPA fallback | Unknown paths, including `/library`, `/_headers` and `/engine/1.32.0/duckdb-eh.wasm` without the service worker, return `index.html` with status 200. A missing `/assets/…` file also returned `index.html`, **with the one-year `immutable` header** from the `/assets/*` rule. Fixed by OD-14: it now carries `max-age=0, must-revalidate`. | `curl` |
+| Asset caching and 404 experiments | See FEASIBILITY §9: headers after OD-14, return-visit timings with and without the one-year rule, the `/assets/404.html` experiment (OD-15), and the Tailwind scanning finding (OD-16) | FEASIBILITY §9 |
+
 ## 8. Unverified assumptions register
 
 These statements are relied on but **not measured**. Each has an owner milestone. Assumptions
@@ -555,7 +597,7 @@ are moved to §7 only when measured.
 | ID | Assumption | Why it matters | Verify in |
 |---|---|---|---|
 | U1 | `*.hf.co` covers every region's Hugging Face CDN host (only `us.aws.cdn.hf.co` was observed) | Model downloads elsewhere | M6. The download error names the blocked host, so failures are visible (R18). |
-| U2 | Engine and storage behave the same on the real `pages.dev` origin (HTTPS, HTTP/2, Pages headers) as on `localhost` | Everything | M0 Part B |
+| U2 | Engine and storage behave the same on the real `pages.dev` origin (HTTPS, HTTP/2, Pages headers) as on `localhost` | Everything | **Engine measured on the Pages preview in M0 Part B** (§7). Storage (OPFS, IndexedDB): M1 |
 | U3 | Firefox: OPFS, `createSyncAccessHandle`, service-worker interception of worker requests, and DuckDB load under the same CSP | Core support (NFR-COMP-001) | M1 (Playwright Firefox) |
 | U4 | Safari/WebKit behaviour (storage eviction, OPFS, service worker) | Best-effort support | M1 (WebKit job, non-blocking) |
 | U5 | Large-tier limits hold for text-heavy data (long strings) | Memory crashes inside the "accepted" range | M1 text-heavy fixture |
@@ -563,12 +605,11 @@ are moved to §7 only when measured.
 | U7 | The cheap XLSX `<dimension>` read works before a full parse | Rejecting oversize workbooks quickly | M1 |
 | U8 | The parquet extension loads in the Node duckdb-wasm build for engine tests | Test design | M1 |
 | U9 | `FileSystemHandle.move()` works on a file DuckDB has written, after `dropFile` | Commit protocol | M1 |
-| U10 | Without a service worker (private modes, some browsers), the direct-URL fallback works under the same CSP | Engine availability | M1 |
+| U10 | Without a service worker (private modes, some browsers), the direct-URL fallback works under the same CSP | Engine availability | **Chromium measured in M0 Part B** (§7). Firefox and WebKit: M1 |
 | U11 | Model speed and accuracy on mid-range and discrete GPUs (only the UHD 620 was measured) | Tier recommendations for typical visitors | M6 (any second device available), otherwise stated as unknown in the UI |
 | U12 | WebLLM reuses the KV cache for a shared system-prompt prefix across independent requests | Prefill dominates latency | M6 |
 | U13 | WebLLM model weight files are content-addressed and integrity-checked | Supply chain (ARCHITECTURE §10.2) | M7 |
-| U14 | The service worker's `integrity` check rejects a tampered engine file in all target browsers | Supply chain | M0 Part B unit/E2E test |
-| U15 | `style-src 'unsafe-inline'` is needed by the component library | CSP tightness | M0 Part B (OD-11) |
+| U14 | The service worker's `integrity` check rejects a tampered engine file in all target browsers | Supply chain | **Chromium measured in M0 Part B** (§7). Firefox and WebKit: M1 |
 | U16 | Repeated GPU resets do not make the browser block WebGPU for the site or disable GPU acceleration | Whether a device loss can make the AI unavailable beyond the session | M6 (read Chromium's GPU-reset handling; observe on the dev laptop) |
 | U17 | The GPU-reset rate measured on the UHD 620 (FEASIBILITY §6) is typical of integrated GPUs; other GPUs and drivers may reset less or more often | How often AI users on integrated GPUs lose the model mid-question | M6 eval runs (resets per run), any second device |
 

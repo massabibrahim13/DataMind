@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | M0 Part A complete (2026-12-15) |
+| Status | M0 Part A complete (2026-12-15). §9 adds the M0 Part B asset-caching measurements. |
 | Scope | Measured results of the M0 spikes. **Only measurements are recorded here.** Unverified assumptions are kept separately in [DECISIONS](DECISIONS.md) §8. |
 | Evidence | Raw JSON per run in `spikes/m0-feasibility/results/`. The harness is in `spikes/m0-feasibility/` (throwaway code, not the app). |
 
@@ -429,3 +429,117 @@ read, so the UI must not show `estimate().quota` as capacity, and export prompts
 | WebGPU | **Go** | — |
 | WebLLM loading, CSP, constrained JSON | **Go** | `*.hf.co` in the CSP. Grammar schemas without length/count keywords, validated with Zod after decoding. Think-prefix stripping. |
 | WebLLM speed, stability and accuracy on the development laptop (Intel UHD 620) | **No-go for interactive use** | 40–60 s per Interpret call, 6 GPU resets in 6 runs, 0.8B accuracy far below the gate. Guided Ask is the default and AI is opt-in (ADR-018). Larger models are unmeasured. |
+
+## 9. Asset caching on Cloudflare Pages (M0 Part B, OD-14)
+
+Measured on 2026-12-15 on the dev laptop (§1.1) with Edge 159, against real Pages preview
+deployments. Two builds of the same app code stayed live side by side:
+
+- `529d272a.datamind-analytics.pages.dev`: with the old `/assets/*` rule
+  (`public, max-age=31536000, immutable`)
+- `8a4f9969.datamind-analytics.pages.dev`: without it, which is the Pages default
+
+A third deployment, `d5fc2f43`, from the throwaway branch `exp/assets-404`, adds only
+`public/assets/404.html`. Scripts: Playwright with CDP network events (`Network.*ExtraInfo` for the
+status on the wire). `curl` was used for headers.
+
+### 9.1 Headers after removing the rule
+
+| Request | Status | `Cache-Control` | Notes |
+|---|---|---|---|
+| `/`, `/library`, hashed JS, CSS, fonts, the parquet extension | 200 | `public, max-age=0, must-revalidate` | Weak `ETag`, brotli. All carry the full §10.1 security headers. |
+| The same hashed JS with `If-None-Match` | **304** | n/a | No body, 117 ms (`curl`) |
+| `/sw.js` | 200 | `no-cache` | Unchanged |
+| A missing `/assets/…` file | 200, `index.html` | `public, max-age=0, must-revalidate` | Before the change this response carried `max-age=31536000, immutable`. Now the browser revalidates it, so a chunk that returns in a later deploy is fetched correctly. |
+
+### 9.2 Return-visit load: one-year rule against the Pages default
+
+Each run used a fresh browser context. A cold visit filled the caches, then a second visit in a new
+tab of the same context was measured from `goto` to the navigation being visible ("shell") and to
+the engine status reading ready. Runs alternated between the two deployments, 14 runs each, in two
+batches.
+
+| | One-year `immutable` rule | Pages default (revalidate) |
+|---|---|---|
+| Requests to our origin on a return visit | 4 (`/`, `theme-init.js`, the favicon twice); 8 assets from disk cache | 11; the 8 hashed assets are revalidated |
+| Shell visible, median (range) | **240 ms** (218–296) | **247 ms** (229–266) |
+| Engine ready, median (range) | **2,119 ms** (2,050–2,718) | **2,134 ms** (2,095–3,117) |
+| Engine-ready runs over 2.5 s | 4 of 14 | 5 of 14 |
+
+- **What a revalidation costs.** The browser sent `If-None-Match` for each of the 8 assets, and Pages
+  answered **304** on the wire. Each response was about 0.87 KB of headers, about 7 KB per visit in
+  total. Each took 25–32 ms, and they ran in parallel within each dependency level. CDP's
+  `responseReceived` reports these as status 200, because it shows the cached response that was
+  served; the 304 is visible only in `responseReceivedExtraInfo`.
+- **Result.** The differences (+7 ms shell, +15 ms engine ready, medians) are within run-to-run
+  noise. Engine-ready times are bimodal, about 2.1 s or about 2.6 s, under both policies, so that
+  spread comes from engine start-up, not from caching. The estimate in OD-14 (100–200 ms) was too
+  pessimistic.
+
+### 9.3 Returning 404 for missing assets without breaking SPA routing
+
+Pages serves the nearest `404.html` going up the directory tree, and uses the SPA fallback only when
+none is found and there is no top-level `404.html`. Measured on `d5fc2f43`:
+
+| Request | Result |
+|---|---|
+| `/assets/index-doesnotexist.js`, `/assets/sub/dir/missing.js`, `/assets/` | **404** with `assets/404.html`, `Cache-Control: no-store` (set by Pages), full security headers |
+| `/library`, `/dashboards/x/y`, `/`, `/assets` (no trailing slash) | 200 `index.html` (SPA fallback unchanged) |
+| `/nope.js`, `/duckdb-ext/v9/missing.wasm` (outside `/assets/`) | 200 `index.html` (SPA fallback, as before) |
+| `/assets/404.html` | 308 to `/assets/404` (Pages "pretty URLs"), which shows the same page with 200 |
+
+- The smoke suite passed 8 of 8 against `d5fc2f43` with zero CSP violations (cold 7.2 s, warm
+  2.2 s; one run each).
+- The build produced the same asset names as `8a4f9969`. Two separate Pages builds of the same
+  sources, differing only in that HTML file, gave identical hashes.
+
+### 9.4 Side finding: documentation edits change the CSS
+
+The CSS of `8a4f9969` differs from `529d272a` by a single rule, `.shadow`. The only changes
+between the two builds were Markdown documentation and `_headers`. Tailwind CSS v4 detects class
+names automatically across the repository, so it picked up the word "shadow" from the new UI spec
+text. Every JS chunk name changed as well, and their contents differ only in the chunk names they
+reference. As a result, a documentation-only commit produces new asset URLs for the whole app
+(OD-16).
+
+### 9.5 Adopted on PR #1 (OD-15 and OD-16)
+
+Measured on 2026-12-15 after both changes were committed: OD-15 in `09eb46c`, OD-16 in `07f227d`.
+
+**OD-15 on the Pages preview `828509f6.datamind-analytics.pages.dev`** (`curl` and the smoke suite):
+
+| Request | Result |
+|---|---|
+| `/assets/index-doesnotexist.js`, `/assets/sub/dir/missing.css` | **404**, `text/html`, `Cache-Control: no-store`, the CSP and every other `_headers` value |
+| `/`, `/library`, `/library/some/deep/path` | 200 with `index.html` (SPA fallback) |
+| `/sw.js` | 200, `no-cache` |
+
+- The smoke suite passed 9 of 9 on the preview, including the new OD-15 test (cold 7.0 s, warm
+  2.5 s, one run), and 9 of 9 locally against `scripts/serve-dist.ts`, which now applies the
+  same rule.
+- The new test detects a regression: with `dist/assets/404.html` removed, it fails with
+  "expected 404, received 200".
+
+**OD-16, measured from a clean install** (`npm ci`, 225 packages, on the dev laptop). A probe edit
+added Tailwind-like words (`skew-y-3`, `bg-lime-300`, `shadow-2xl`, `grid-cols-7` and others) to
+`docs/UI_UX_SPEC.md`, and after the change also to `README.md`. The edit was reverted after each
+build.
+
+| | Before (`09eb46c`) | After (`07f227d`) |
+|---|---|---|
+| `dist/` files changed by the docs-only edit | **13 of 23** (the CSS, every JS chunk, `index.html`) | **0 of 23** (every SHA-256 identical) |
+| CSS size | 37,364 bytes | 34,800 bytes |
+
+- The change removed 16 class selectors and added none: `.collapse .visible .fixed .static
+  .contents .hidden .table .resize .rounded .ordinal .shadow .ring .filter .transition .ease-out
+  .paused`. None appears as a standalone class token in `src/` or `index.html`, so docs and other
+  repository files alone had produced them.
+- **Confirmed on Cloudflare.** The docs-only commit `5bb70f7` deployed as `f89c6140` with every
+  served file identical to the `07f227d` deployment (`828509f6`). All 23 responses had the same
+  status and SHA-256: `index.html`, every JS chunk, the CSS, both fonts, the DuckDB worker,
+  `sw.js`, `theme-init.js`, the favicon, the 404 page and the parquet extension.
+- Builds are reproducible on one platform, but not byte-identical across platforms. The Windows
+  build and Cloudflare's Linux build of `07f227d` have the same class selectors. Their colour
+  fallbacks generated from the `oklch` tokens differ in the last decimal places (for example
+  `lab(40.4251% 10.4691 -56.2597)` against `10.469`). So their asset names differ, while the
+  rendering does not.

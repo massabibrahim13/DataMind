@@ -315,9 +315,9 @@ See [AGENT_DESIGN](AGENT_DESIGN.md) §4. In summary:
 |---|---|---|---|---|
 | Build | Vite | 8.4.x | MIT | Static output |
 | UI | React, React DOM | 19.3.x | MIT | |
-| Language | TypeScript | 7.0.x *(or 6.x if tooling lags; decided in M0)* | Apache-2.0 | TS 7 is the new native compiler |
-| Styling | Tailwind CSS | 4.3.x | MIT | |
-| Components | shadcn/ui (CLI copies source into the repo) + lucide-react | 4.24 / 1.91 | MIT / ISC | Owned code, not a runtime dependency |
+| Language | TypeScript | **7.0.2** (decided in M0 Part B, OD-2) | Apache-2.0 | The native compiler. Nothing in the dependency tree uses its JavaScript API. Build scripts are `.ts` files run directly by Node 24. |
+| Styling | Tailwind CSS | 4.3.x | MIT | Class detection is limited to `src/` and `index.html` (`source(none)` plus `@source`), so edits elsewhere in the repository cannot change the CSS or asset names (OD-16). |
+| Components | shadcn/ui (CLI copies source into `src/ui/`, Radix base) + lucide-react | CLI 4.24.1 (run with npx, not installed) / 1.92.0 | MIT / ISC | Owned code. Runtime support packages: `radix-ui` 1.8.4 (MIT), `class-variance-authority` 0.7.1 (Apache-2.0), `cn` 0.5.2 (MIT, by shadcn), `tw-animate-css` 1.5.0 (MIT). shadcn's 16 KB Tailwind CSS is vendored into `src/ui/`, so the CLI and its 182 packages are not a dependency. |
 | Routing | TanStack Router | 1.171.x | MIT | Typed routes and search params (filter state in the URL) |
 | Async state | TanStack Query | 5.108.x | MIT | Caches engine results by spec hash |
 | Table | TanStack Table + Virtual | 9.3 / 3.15 | MIT | Headless, with worker-side paging |
@@ -469,11 +469,14 @@ only (FEASIBILITY §6). Tiers follow DECISIONS ADR-018.
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
 /sw.js
   Cache-Control: no-cache
 ```
+
+No rule sets long-lived caching. Pages applies `_headers` to the SPA fallback as well, so a
+one-year rule on `/assets/*` would also cache `index.html` under the name of a missing asset.
+Hashed assets therefore use the Pages default (`max-age=0, must-revalidate`, revalidated by
+ETag). See DECISIONS OD-14 and FEASIBILITY §9.
 
 A local server sent this policy, with identical directives, in the M0 spikes. Every directive
 choice below is backed by a measurement (FEASIBILITY §3).
@@ -483,12 +486,12 @@ choice below is backed by a measurement (FEASIBILITY §3).
 | `script-src 'self' 'wasm-unsafe-eval'` | WebAssembly compilation (DuckDB, the WebLLM kernels, XGrammar, the tokenizer) needs `'wasm-unsafe-eval'`. **`'unsafe-eval'` is not included.** | Zero `script-src` violations under enforcement, across all of these: DuckDB loading, queries and Parquet, and WebLLM model loading and inference with grammar-constrained JSON. |
 | `worker-src 'self'` (no `blob:`) | Every worker script is a self-hosted file: the DuckDB worker, the ingest worker and the LLM worker. No blob-URL workers are created. | Workers started under `worker-src 'self'` with no violations |
 | `connect-src` without `blob:` | Loading the DuckDB wasm through a blob URL needs `fetch(blob:)`. CSP governs that fetch through **`connect-src`, not `worker-src`**, and it failed under the strict policy. The service worker removes the need for it. | blob mode under the strict policy hung, with a `connect-src` report for `blob:` |
-| `https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/` | The engine wasm is 34,242,586 bytes, which exceeds Pages' 25 MiB file limit. Our service worker answers a same-origin request for `/engine/duckdb-eh.wasm`. It fetches the file from this exact versioned path with `integrity: sha256-TCIb+lnB…`, and caches it. | SW mode worked under the strict policy. The DuckDB worker's request was intercepted (`clientTypes: ["worker"]`). Warm loads never touched jsDelivr. |
+| `https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/` | The engine wasm is 34,242,586 bytes, which exceeds Pages' 25 MiB file limit. Our service worker answers a same-origin request for `/engine/1.32.0/duckdb-eh.wasm`. It fetches the file from this exact versioned path with `integrity: sha256-TCIb+lnB…`, and caches it. | SW mode worked under the strict policy. The DuckDB worker's request was intercepted (`clientTypes: ["worker"]`). Warm loads never touched jsDelivr. |
 | `https://huggingface.co/mlc-ai/` + `https://*.hf.co` | Model weights. Hugging Face redirects every file, either to `huggingface.co/api/resolve-cache/…` or to a **regional CDN host**: `us.aws.cdn.hf.co` from this location. **This is a deliberate, narrow wildcard.** The CDN hostnames vary by region and have changed over time, so an exact list would break downloads for some users. `*.hf.co` is Hugging Face's own infrastructure domain; user content (Spaces) is on `hf.space`. CSP ignores the path after a redirect, so the `/mlc-ai/` path scopes only the first request. | Report-only discovery run, then an enforced cold download that passed with these two sources |
 | `https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/` | WebLLM model libraries (wasm kernels). They come from a **mutable `main` branch**, so they are self-hosted in M7 and this source is then removed. | Observed in the discovery run |
 | *(absent)* DuckDB extension host | Parquet is a DuckDB extension that autoloads from `extensions.duckdb.org`. The strict policy blocked it, and DuckDB surfaced the block as a misleading `RuntimeError: function signature mismatch`. The signed, unmodified extension (3.0 MB) is now **served from our own origin** (`SET custom_extension_repository`). | Self-hosted extension loaded in 239–389 ms with zero external requests |
 | *(absent)* `localhost` / Ollama | The optional Ollama provider ships in M11. Only then are `http://127.0.0.1:11434` and `http://localhost:11434` added, after checking Chrome's Local Network Access prompt. | — |
-| `style-src 'unsafe-inline'` | Possibly needed for `<style>` elements that component libraries inject. React `style` props and ECharts use CSSOM and are not affected. **To be removed if the M0 app shell runs without it** (checked by the E2E CSP test). | Not yet verified |
+| `style-src 'unsafe-inline'` | Radix's scroll lock (`react-remove-scroll`, used by every modal Radix component) inserts a `<style>` element whose content depends on the scrollbar width, so no fixed hash can allow it. A static nonce would be public on a static site. React `style` props and ECharts use CSSOM and are not affected. **Kept (OD-11).** | Measured in M0 Part B: without it the shell had zero violations, and opening a Radix dropdown raised two `style-src-elem` violations per open |
 | No `report-uri` / `report-to` | No backend exists to receive reports, and a third-party collector would leak usage. Violations are logged to the console and asserted in E2E tests. | — |
 
 **Cross-Origin-Opener-Policy.** `same-origin` puts the app in its own browsing-context group.
@@ -545,12 +548,12 @@ The SQL console is user-facing only. **The LLM never writes SQL.** The guards ar
 | Item | Decision |
 |---|---|
 | Host | Cloudflare Pages (Free): unlimited static requests and bandwidth (none stated as capped), **25 MiB per file**, 20,000 files, 500 builds per month, 1 concurrent build, 20-minute build timeout, `_headers` ≤ 100 rules |
-| URL | **`https://datamind-analytics.pages.dev`**. The product name stays "DataMind"; `datamind-analytics` is only the Pages project slug (OD-5, decided). On 2026-12-14 that hostname had no DNS record, so the slug appeared unclaimed (`datamind.pages.dev` answers, so that slug is taken). Availability is confirmed when the Pages project is created in M0; if it is taken, ask the user before choosing another slug. The origin is permanent (§9.3). |
+| URL | **`https://datamind-analytics.pages.dev`**. The product name stays "DataMind"; `datamind-analytics` is only the Pages project slug (OD-5, decided). On 2026-12-14 that hostname had no DNS record, so the slug appeared unclaimed (`datamind.pages.dev` answers, so that slug is taken). **Availability confirmed on 2026-12-15**, when the user created the Pages project with this slug. The origin is permanent (§9.3). |
 | Pipeline | GitHub repository → Cloudflare Pages Git integration (production = `main`, preview deployments per PR). GitHub Actions runs CI. Branch protection on `main` requires green CI. |
-| Build | `npm ci && npm run build` → `dist/`. Node version pinned via `.nvmrc` (24.x) and the `NODE_VERSION` env var. |
-| SPA routing | Pages serves `index.html` for unknown paths when no top-level `404.html` exists |
+| Build | Pages settings: build command `npm ci && npm run build`, output `dist`, env vars `NODE_VERSION=24.19.0` and `SKIP_DEPENDENCY_INSTALL=1`. Pages otherwise installs dependencies itself with an unstated command; skipping that makes `npm ci` the only, lockfile-exact install. Pages' own default is Node 22. `.nvmrc` (24) drives CI. `npm run build` vendors and hash-checks the parquet extension, runs Vite, then fails if any `dist/` file reaches 24 MiB. |
+| SPA routing | Pages serves `index.html` for unknown paths when no top-level `404.html` exists. `public/assets/404.html` gives a missing file under `/assets/` a real 404 with `no-store` (OD-15), because Pages serves the nearest `404.html` first. `scripts/serve-dist.ts` follows the same rules for local and CI tests. |
 | 25 MiB rule | The DuckDB `duckdb-eh.wasm` (34,242,586 bytes = 32.7 MiB) **cannot** be hosted on Pages. The service worker loads it from jsDelivr at a pinned version with an SRI check (§10.1). jsDelivr serves it brotli-compressed, a 5.2 MB transfer **(measured)**. A CI check fails the build if any `dist/` file exceeds 24 MiB. |
-| Self-hosted binaries | The DuckDB worker JS (755 KiB) and the parquet extension `duckdb-ext/v1.4.3/wasm_eh/parquet.duckdb_extension.wasm` (3.0 MB, SHA-256 `22765c8f…4f55`). A build script copies both from pinned sources and verifies their hashes. |
+| Self-hosted binaries | The DuckDB worker JS (773 KB), bundled by Vite from the exact-pinned npm package (lockfile integrity), and the parquet extension `duckdb-ext/v1.4.3/wasm_eh/parquet.duckdb_extension.wasm` (3,045,039 bytes, SHA-256 `22765c8f…4f55`), which `scripts/vendor-duckdb-ext.ts` downloads before every build and refuses on any hash mismatch. |
 | Model weights | Hugging Face (`mlc-ai/*`), redirected to Hugging Face's CDN. Never hosted on Pages: the shards are ~32 MB each, above the file limit. |
 | Model libraries | WebLLM defaults to `raw.githubusercontent.com` on a mutable branch. **Self-hosted on Pages in M7**, pinned by hash, and the CSP source is then removed. |
 | JS bundle | The WebLLM library is ~6 MB raw / 2.1 MB gzip **(measured)**. It is lazy-loaded only in the LLM worker after the user opts in, and never imported by the main bundle. |
@@ -559,16 +562,20 @@ The SQL console is user-facing only. **The LLM never writes SQL.** The guards ar
 
 ```
 /
-├─ CLAUDE.md, README.md, .gitignore, .nvmrc, package.json, biome.json, vite.config.ts
+├─ CLAUDE.md, README.md, LICENSE, .gitignore, .gitattributes, .nvmrc, package.json, biome.json,
+│  components.json, tsconfig.json, vite.config.ts, vitest.config.ts, playwright.config.ts
+├─ .github/workflows/ci.yml   # Biome, typecheck, unit tests, build, audit, Playwright smoke test
 ├─ docs/                      # this blueprint
 ├─ public/_headers            # security headers (CSP from §10.1)
 ├─ public/sw.js               # engine-loading service worker (SRI, engine-v1 cache)
-├─ public/duckdb-ext/         # vendored parquet extension (written by the build script, hash-checked)
+├─ public/duckdb-ext/         # vendored parquet extension (written by the build script, hash-checked, git-ignored)
+├─ public/theme-init.js       # applies the saved theme before first paint (no inline scripts under the CSP)
 ├─ src/
 │  ├─ app/                    # shell, providers, layout, error boundaries
 │  ├─ routes/                 # TanStack Router route tree
 │  ├─ features/               # overview, library, import, cleaning, explorer, dashboards, advisor, reports, settings
-│  ├─ ui/                     # shadcn components, chart wrapper, data table, tokens
+│  ├─ ui/                     # shadcn components and their vendored CSS; later the chart wrapper and data table
+│  ├─ routeTree.gen.ts        # generated by the TanStack Router plugin, committed so typecheck runs before a build
 │  ├─ engine/                 # framework-free deterministic core
 │  │  ├─ ingest/  storage/  duckdb/  query/  profile/  transform/  analytics/  evidence/  dashboards/  workspace/
 │  ├─ agent/                  # providers/, controller/, tools/, prompts/, guardrails/, evals/
@@ -577,9 +584,9 @@ The SQL console is user-facing only. **The LLM never writes SQL.** The guards ar
 ├─ tests/
 │  ├─ fixtures/               # generator + small committed fixtures
 │  ├─ oracle/                 # Python reference generator (uv) + committed expected JSON
-│  ├─ browser/  e2e/  evals/
-├─ scripts/                   # fixture generation, size checks, benchmarks,
-│                              # vendor-duckdb-ext.mjs, serve-dist.mjs (applies _headers)
+│  ├─ unit/  browser/  e2e/  evals/
+├─ scripts/                   # vendor-duckdb-ext.ts, check-dist-size.ts, serve-dist.ts (applies _headers),
+│                              # lib/pages-headers.ts; later fixture generation and benchmarks
 └─ spikes/m0-feasibility/     # M0 experiment harness and result JSON (evidence, not app code)
 ```
 

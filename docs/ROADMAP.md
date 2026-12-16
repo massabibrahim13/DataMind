@@ -12,10 +12,14 @@
 2. Write a short implementation plan in the PR or issue, with scope, files and risks.
 3. Implement only the milestone scope. No unrelated refactors.
 4. Write and run tests at the levels in [TESTING_STRATEGY](TESTING_STRATEGY.md). Fix failures.
-5. Verify in a real browser against the production build (`vite preview` with production
-   headers), then on the Pages preview deployment.
-6. Update the docs: requirements status, DECISIONS (with any measured numbers), this roadmap.
-7. Report what was done, what was verified and how, what remains, and any newly discovered risks.
+5. Verify in a real browser against the production build (`npm run serve:dist`, which applies
+   the production headers), then on the Pages preview deployment.
+6. Run the design review in [UI_UX_SPEC](UI_UX_SPEC.md) §11 on every new or changed screen, and
+   fix what it finds. The design, UX and writing standards (UI_UX_SPEC §1, §10) apply to every
+   milestone from M1 to M7.
+7. Update the docs: requirements status, DECISIONS (with any measured numbers), this roadmap.
+8. Report what was done, what was verified and how, the design review result, what remains, and
+   any newly discovered risks.
 
 A milestone is **not done** until its exit criteria are verified by automated tests and a manual
 check on the deployed preview. "Done" never means "looks right in the UI". No fake buttons: a
@@ -57,8 +61,8 @@ Not covered by the spikes, so carried as open items:
 #### Part B — Foundations (scope for implementation)
 
 1. **Repository.** `git init`, an audit of every file for secrets, personal data, datasets and
-   model files, then the public GitHub repo `datamind` (the user approved creating and pushing on
-   2026-12-15).
+   model files, then the public GitHub repo [`massabibrahim13/DataMind`](https://github.com/massabibrahim13/DataMind)
+   (created by the user on 2026-12-15; the user approved pushing).
    - The first commit goes on `main`, because a new repository needs a default branch. It holds
      the docs, `.gitignore`, a README, and the spike harness with its result JSON.
    - All later work goes on feature branches merged through pull requests, which also gives each
@@ -84,11 +88,11 @@ Not covered by the spikes, so carried as open items:
      - sets `custom_extension_repository` to the same origin
      - times out **every** load stage, since M0 showed a CSP block can hang silently
      - sends progress events
-   - `scripts/vendor-duckdb-ext.mjs`: at build time it fetches the parquet extension for the
+   - `scripts/vendor-duckdb-ext.ts`: at build time it fetches the parquet extension for the
      pinned DuckDB version and **fails the build** on a SHA-256 mismatch.
 5. **Headers.** `public/_headers` with the exact CSP from ARCHITECTURE §10.1, minus
    `style-src 'unsafe-inline'` if the shell runs without it.
-   - `scripts/serve-dist.mjs` serves `dist/` with the `_headers` applied, for local E2E runs.
+   - `scripts/serve-dist.ts` serves `dist/` with the `_headers` applied, for local E2E runs.
      `vite preview` does not apply `_headers`.
 6. **Tests.**
    - Unit tests: the loader's stage timeouts, and parsing of `_headers`.
@@ -105,7 +109,7 @@ Not covered by the spikes, so carried as open items:
 8. **Deployment.** The user creates the Cloudflare Pages project **`datamind-analytics`**
    (checking that the slug is available) and connects the GitHub repo (production = `main`,
    previews for PRs). Pages settings are build command `npm ci && npm run build`, output `dist`,
-   and the `NODE_VERSION` env var.
+   and the env vars `NODE_VERSION=24.19.0` and `SKIP_DEPENDENCY_INSTALL=1` (ARCHITECTURE §11).
 9. **Verification on the real origin.**
    - Run the Playwright smoke test against the preview URL and the production URL: headers
      present, engine ready under the enforced CSP (cold and warm), parquet extension loaded,
@@ -113,6 +117,21 @@ Not covered by the spikes, so carried as open items:
    - Repeat it manually in Edge on this laptop.
 10. **Docs.** ROADMAP status, DECISIONS (TS version, pages.dev measurements), and the
     `CLAUDE.md` commands.
+
+**Progress (2026-12-15)**
+
+| Step | State | Evidence |
+|---|---|---|
+| 1 Repository | **Done.** Audit clean (no secrets, emails, names, machine name, user paths, datasets or model files). First commit `0a589d9` on `main`, 67 files, no-reply author, MIT (OD-13). | GitHub API: author linked to the account, license detected |
+| 2 Scaffold | **Done** on branch `m0b/foundations`. TypeScript 7.0.2 (OD-2). | `tsc --noEmit`, `biome ci` |
+| 3 App shell | **Done.** 8 sections, honest unbuilt states, theme menu, engine status | E2E, screenshots in both themes |
+| 4 Engine loader | **Done**, plus the ADR-019 no-service-worker fallback, a hard-reload claim path, and an explicit download stage for clear SRI errors | 55 unit tests; E2E cold, warm, hard reload, fallback, tampered file |
+| 5 Headers | **Done.** Exact §10.1 policy. `'unsafe-inline'` kept for styles, measured (OD-11) | Unit test against §10.1; E2E header checks, including a deep link |
+| 6 Tests | **Done.** Local: 8 E2E tests, zero CSP violations, request allowlist (our origin plus the pinned engine path only) | `npm run e2e` |
+| 7 CI | **Green on PR #1** (57 s on `ubuntu-24.04`: Biome, TS 7, unit, build, audit, all 8 smoke tests in Playwright's Chromium) | GitHub Actions run 49520995783 |
+| 8 Deployment | **Project created by the user** (Pages, Git-connected, production `main`). The slug `datamind-analytics` was available: `datamind-analytics.pages.dev` resolves to Cloudflare. The first `main` build failed as expected, because `main` has no `package.json` until PR #1 is merged. | DNS, build log |
+| 9 Real-origin verification | **Preview verified:** 8 of 8 smoke tests pass on `529d272a.datamind-analytics.pages.dev` with zero CSP violations; cold load 4.3–4.7 s, warm 1.8 s. OD-14 is decided and fixed: hashed assets revalidate by ETag, with no measurable cost (FEASIBILITY §9). OD-15 (a real 404 for missing assets) and OD-16 (Tailwind scans only the app sources) are adopted, and the smoke suite passes 9 of 9 on the preview (FEASIBILITY §9.5). **Production** is verified after PR #1 is merged. | `DM_BASE_URL` run, DECISIONS §7, FEASIBILITY §9 |
+| 10 Docs | Updated for steps 1–9, plus the permanent design, UX and writing standards (UI_UX_SPEC §1, §10, §11; CLAUDE.md) | This PR |
 
 **Exit criteria**
 
@@ -331,6 +350,8 @@ in current Chrome or Edge (AI path) and current Firefox (non-AI path). Safari is
    - CI green
    - engine line coverage ≥ 90%
    - zero serious or critical axe violations on primary screens
+   - the design review (UI_UX_SPEC §11) passed on every primary screen, with no em dashes in
+     user-facing text
    - NFR-PERF targets met or deviations documented in DECISIONS
 10. **Honesty.** No placeholder features are visible. Limits (dataset size, hardware, model
     download, persistence) are stated in the UI and README.

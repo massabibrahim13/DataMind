@@ -1,15 +1,24 @@
-# DataMind — UI/UX Specification
+# DataMind: UI/UX specification
 
 | | |
 |---|---|
-| Status | v0.3: approved with M0-review corrections |
+| Status | v0.4: approved with M0-review corrections. Permanent design, UX and writing standards added (§1, §6, §10, §11). |
 | Date | 2026-12-15 |
 | Stack | React 19 · Tailwind CSS 4 · shadcn/ui (owned source) · Apache ECharts 6 · TanStack Table |
 
 ## 1. Design intent
 
-DataMind should feel like a serious analytics workstation: calm, dense where it needs to be,
-and precise. It takes its conventions from professional BI and data tools:
+> **Permanent standards.** The product owner set the design, UX and writing standards in this
+> section and in §4.2, §5.6, §6, §10 and §11 on 2026-12-15. They are product requirements, not
+> preferences. They apply to the whole application and to every milestone from M1 to M7. §11 is
+> the review that must pass before any milestone is declared complete.
+
+DataMind should look and feel like a mature analytics product built by an experienced product
+design team. It must not look like a generic AI-generated SaaS template or a university project.
+The interface should be distinctive, consistent and pleasant to use. It should feel calm, dense
+where the work needs density, and precise. Professional analytics and BI tools set the quality
+bar. Learn from their conventions, but don't copy their interfaces. DataMind takes these
+conventions from them:
 
 - a persistent navigation rail
 - a context bar showing *which* data you are looking at
@@ -27,17 +36,46 @@ and precise. It takes its conventions from professional BI and data tools:
 3. **Every number can be inspected.** Evidence is one click away.
 4. **Honest states.** No fake progress, no placeholder numbers, no "AI magic" language.
 5. **One pattern per problem.** The same dialog, inspector, table and chart behaviour appear
-   everywhere.
+   everywhere. Extend the established components. Don't redesign an existing component unless
+   there is a reason the product owner has agreed to.
+6. **Layout follows function.** Each section gets the layout its task needs: a table workspace
+   for the Data Library, a three-pane studio for cleaning, a grid of linked visuals for
+   dashboards, a conversation with an evidence inspector for the Advisor. Sections are not
+   assembled from the same collection of cards.
+7. **Usability before appearance.** A visual choice that makes a task slower, less readable or
+   less accessible is the wrong choice.
+
+### Visual identity
+
+The identity comes from craft, not decoration. Every screen is judged on:
+
+- **Typography:** a carefully chosen typeface, a clear type scale, and tabular figures for
+  numbers (§3.3).
+- **Spacing and alignment:** one spacing grid, consistent alignment edges, and proportions that
+  give data the space.
+- **Hierarchy:** one clear focal point per screen, with secondary information visibly secondary.
+- **Colour:** a restrained palette with one accent (§3.1). Colour carries meaning, not
+  decoration.
+- **Tokens:** every colour, size, radius and shadow comes from the design tokens (§3), and every
+  component uses the shared styles.
+- **Data:** readable tables (§4.3) and charts (§4.2) are the centre of the product.
+- **Whitespace:** used to group and separate, never to pad out a screen with nothing to show.
+- **Consistency:** the same navigation and interaction patterns everywhere (§7).
+- **Responsive and accessible:** §8 and §9 apply to every screen.
 
 ### Avoid
 
-- marketing hero pages
-- gradients and glassmorphism
+- generic AI landing pages, marketing hero pages and SaaS template looks
+- purple and blue gradients, glowing effects and glassmorphism
+- sparkles, robots and other AI imagery or decoration
+- heavy rounded "bubble" containers, nested cards and containers that add no structure
 - decorative cards and stat tiles that aren't tied to data
-- heavy rounded "bubble" containers
+- the same card grid repeated across sections, and repetitive dashboard layouts
+- generic AI chatbot templates (the Advisor is an analysis tool with evidence, §5.7)
 - emoji UI
-- sparkles icons for AI
-- animations that delay work
+- decorative animation, and any animation that delays work
+- clutter, and decoration that competes with the data
+- controls that do nothing (a control appears only when its feature works)
 - placeholder lorem or demo numbers outside the clearly labelled sample datasets
 
 ## 2. Application shell
@@ -129,7 +167,7 @@ automatically (TESTING_STRATEGY §8).
 | Count | `12,044` | `12.0 K` + exact on hover | Compact |
 | Ratio / percent | `12.4%` | `12.4%` | `%` |
 | Measurement | Declared precision | Declared precision | Compact |
-| Identifier | Monospace, never aggregated | — | — |
+| Identifier | Monospace, never aggregated | Not used | Not used |
 | Date | Locale format (Settings). ISO in technical views. | Period labels: `2026-Q3`, `Mar 2026` | Grain-aware ticks |
 
 - Negative numbers use a true minus sign (−).
@@ -150,6 +188,16 @@ automatically (TESTING_STRATEGY §8).
 - Bar axes start at zero. Line axes may not, and when they don't, the y-range is marked.
 - Every chart has **"View as table"**, a text summary for screen readers, and CSV/PNG export.
 - No 3D, no dual axes unless explicitly configured with clear labelling, and no rainbow palettes.
+- No visual effects: no shadows, gradients or glow on marks, and no animation on data (§3.5).
+- Formatting follows §4.1 in every chart, tooltip, legend and KPI, so the same value always reads
+  the same way.
+- Interactive where it helps the question (tooltips, legend toggles, drill-down, cross-filter),
+  and still readable as a static image or printout.
+- Readable at any dataset size: thin out axis labels, group long tails into "Other", aggregate
+  dense series, and use small multiples instead of overplotting. When data is reduced for
+  display, the chart says so.
+- A legend appears whenever there is more than one series. Direct labels are preferred where
+  they fit.
 
 ### 4.3 Tables
 
@@ -238,6 +286,13 @@ import again."
 
 ### 5.6 Dashboards
 
+- Dashboards should read like a professional BI product. KPI cards, filters, tables and charts
+  work as one analysis, not as a gallery of separate cards:
+  - every filter visibly states which visuals it applies to
+  - each KPI opens the table or chart behind it
+  - visuals that share a measure share its formatting, colour and scale
+- Layouts follow the data. The auto-generated layout is chosen from the dataset's measures,
+  dimensions and dates, so two different datasets should not produce the same template.
 - **View mode:** filter bar (date range plus dimension filters), 12-column grid of visuals, KPI
   row at the top.
 - **Edit mode:** drag, resize, add visual (from a saved analysis or the chart builder), visual
@@ -310,12 +365,16 @@ import again."
 
 ## 6. States
 
+Every implemented feature has designed and tested loading, empty, success and error states.
+A feature without them is not done.
+
 | State | Pattern |
 |---|---|
 | Loading under 300 ms | Nothing, to avoid flicker |
-| Loading over 300 ms | Skeleton matching the final layout (tables, charts) |
+| Loading over 300 ms | Skeleton matching the final layout (tables, charts), or a label that says what is loading ("Loading the analysis engine") |
 | Long operation over 2 s | Determinate progress where possible (import bytes, model MB), with a stage label and a Cancel button |
-| Empty | One sentence explaining what goes here, plus one primary action |
+| Empty | One sentence explaining what goes here, plus one primary action that moves the user forward |
+| Success | A short, specific confirmation of what changed ("Removed 41 duplicate rows. Version 5 created."), with Undo when the action is reversible. A toast that closes itself, never a blocking dialog. Silent when the result is already visible on screen. |
 | Error | What happened, why (if known), what to do. Technical details are collapsible. Never just "Something went wrong". |
 | Partial results | Show what succeeded and list what failed, with reasons |
 | Stale | "Computed on v3; current is v5" plus a Re-run action |
@@ -353,6 +412,32 @@ import again."
 
 ## 10. Copy guidelines
 
+These rules cover all user-facing text: UI labels, headings, tooltips, empty states, errors,
+notifications, answer templates, exported reports and the README.
+
+- **Never use an em dash (U+2014, —)** in user-facing text. Use a colon, a comma, parentheses or
+  a new sentence. An en dash (–) is allowed only inside a number or date range ("2025–2026",
+  "Rows 1–200").
+- Write like a well-made professional tool: clear, natural, concise English. The interface
+  states facts and offers actions. It does not advertise itself or talk like an assistant.
+  - Not: "Unlock powerful insights from your data with AI!" Instead: "Import a CSV or Excel
+    file to start."
+  - Not: "I'm here to help! Let's dive into your data." Instead: "Ask about revenue, orders or
+    any measure in sales_2026."
+- Avoid marketing and AI-promotion words: "unlock", "supercharge", "seamless", "effortless",
+  "powerful", "harness", "AI-powered", "smart", "magic", "revolutionary", "next-generation".
+- No stacked adjectives, and no exclamation marks except in a genuine warning.
+- Headings name the thing or the task ("Quality report", "Choose a sheet"), not a slogan. Avoid
+  repetitive heading patterns across screens.
+- Buttons are verbs that name the action and its object ("Import file", "Remove 41 rows",
+  "Export as CSV"). Never "Submit", "OK" or "Go" for a consequential action.
+- Tooltips add information the label can't hold (what a control does, what a term means, why
+  something is disabled) in one sentence. A tooltip never repeats its label.
+- Errors explain technical causes in plain language: what happened, why, and what to do next
+  (§6). Engine, parser and browser errors are translated. The raw message is available under
+  "Technical details", never as the headline.
+- Complex analyses come with a one-line "what this means" for non-technical users, without
+  losing precision.
 - Plain language and active voice. Statistics terms come with a short gloss on first use
   ("Spearman correlation (rank-based)").
 - Precise privacy statements: "Your files are processed in this browser and are not uploaded."
@@ -366,3 +451,27 @@ import again."
 - Describe AI as "on-device model". Name it in Settings.
 - Uncertainty is explicit: "Association, not causation", "Not tested by the data", "n = 23
   (small sample)".
+
+## 11. Design review (required before a milestone is complete)
+
+A milestone is not complete until this review passes on the Pages preview. Record the result in
+the milestone report: what was checked, what was found, and what was fixed. Apply it from M1 to
+M7, to new screens and to any existing screen the milestone changed.
+
+1. **Visual consistency.** Compare every new or changed screen with the rest of the app in light
+   and dark themes. It uses the design tokens (§3) and shared components, with no one-off
+   colours, sizes, radii or shadows.
+2. **Copy.** Read every user-facing string against §10: no em dashes, no marketing or AI
+   self-promotion, clear labels, useful tooltips, errors that say what to do next. Check with a
+   search for U+2014 in `src/`, `public/` and `index.html`, then read the strings themselves.
+3. **Responsive behaviour and accessibility.** Check at 1440, 1024, 768 and 375 px widths (§9).
+   Walk through the screen with the keyboard only (focus visible, logical order, no traps).
+   Zero serious or critical axe violations, and contrast within §3.1.
+4. **Decoration.** Remove anything decorative that does not help the task (§1 Avoid list).
+5. **Interactions.** Every control performs its labelled action, and every state in §6
+   (loading, empty, success, error) has been exercised, with automated tests for the main paths.
+6. **Generic AI patterns.** Check that none of these have crept in: gradients, glow, sparkles,
+   chatbot templates, card grids repeated across sections, or self-promoting copy.
+7. **Design system fit.** New features reuse the established components and patterns. Existing
+   components are not redesigned without an agreed reason, and an agreed change is applied
+   everywhere the component is used.
