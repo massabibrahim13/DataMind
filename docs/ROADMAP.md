@@ -4,7 +4,7 @@
 |---|---|
 | Status | v0.3: approved with M0-review corrections |
 | Date | 2026-12-15 |
-| Current milestone | **M0.** Part A (feasibility spikes) is **done**; results are in [FEASIBILITY.md](FEASIBILITY.md). Part B (foundations) was approved on 2026-12-15 and is **in progress**. |
+| Current milestone | **M0 is done** (2026-12-16). Part A (feasibility spikes): results in [FEASIBILITY.md](FEASIBILITY.md). Part B (foundations): every exit criterion verified on production (see Progress below). Next is the design review of the shell (UI_UX_SPEC §11), then M1 after its plan is approved. |
 
 ## 1. Process for every milestone
 
@@ -118,7 +118,7 @@ Not covered by the spikes, so carried as open items:
 10. **Docs.** ROADMAP status, DECISIONS (TS version, pages.dev measurements), and the
     `CLAUDE.md` commands.
 
-**Progress (2026-12-15)**
+**Progress (2026-12-15 to 2026-12-16): all steps done, exit criteria met**
 
 | Step | State | Evidence |
 |---|---|---|
@@ -128,10 +128,10 @@ Not covered by the spikes, so carried as open items:
 | 4 Engine loader | **Done**, plus the ADR-019 no-service-worker fallback, a hard-reload claim path, and an explicit download stage for clear SRI errors | 55 unit tests; E2E cold, warm, hard reload, fallback, tampered file |
 | 5 Headers | **Done.** Exact §10.1 policy. `'unsafe-inline'` kept for styles, measured (OD-11) | Unit test against §10.1; E2E header checks, including a deep link |
 | 6 Tests | **Done.** Local: 8 E2E tests, zero CSP violations, request allowlist (our origin plus the pinned engine path only) | `npm run e2e` |
-| 7 CI | **Green on PR #1** (57 s on `ubuntu-24.04`: Biome, TS 7, unit, build, audit, all 8 smoke tests in Playwright's Chromium) | GitHub Actions run 49520995783 |
-| 8 Deployment | **Project created by the user** (Pages, Git-connected, production `main`). The slug `datamind-analytics` was available: `datamind-analytics.pages.dev` resolves to Cloudflare. The first `main` build failed as expected, because `main` has no `package.json` until PR #1 is merged. | DNS, build log |
-| 9 Real-origin verification | **Preview verified:** 8 of 8 smoke tests pass on `529d272a.datamind-analytics.pages.dev` with zero CSP violations; cold load 4.3–4.7 s, warm 1.8 s. OD-14 is decided and fixed: hashed assets revalidate by ETag, with no measurable cost (FEASIBILITY §9). OD-15 (a real 404 for missing assets) and OD-16 (Tailwind scans only the app sources) are adopted, and the smoke suite passes 9 of 9 on the preview (FEASIBILITY §9.5). **Production** is verified after PR #1 is merged. | `DM_BASE_URL` run, DECISIONS §7, FEASIBILITY §9 |
-| 10 Docs | Updated for steps 1–9, plus the permanent design, UX and writing standards (UI_UX_SPEC §1, §10, §11; CLAUDE.md) | This PR |
+| 7 CI | **Green on PR #1 and on `main`.** First PR run 57 s on `ubuntu-24.04` (Biome, TS 7, unit, build, audit, smoke tests in Playwright's Chromium). Green on every later PR commit, and on the merge commit `50db650` on `main` (80 s). | GitHub Actions run 49520995783; check runs on `50db650` |
+| 8 Deployment | **Done.** The user created the Pages project (Git-connected, production branch `main`, slug `datamind-analytics`). Every PR #1 commit got a preview deployment, and the merge of PR #1 deployed production (`77dd0c19`). The first `main` build, before the merge, failed as expected because `main` had no `package.json`. | Cloudflare check runs |
+| 9 Real-origin verification | **Preview verified:** 8 of 8 smoke tests pass on `529d272a.datamind-analytics.pages.dev` with zero CSP violations; cold load 4.3–4.7 s, warm 1.8 s. OD-14 is decided and fixed: hashed assets revalidate by ETag, with no measurable cost (FEASIBILITY §9). OD-15 (a real 404 for missing assets) and OD-16 (Tailwind scans only the app sources) are adopted, and the smoke suite passes 9 of 9 on the preview (FEASIBILITY §9.5). **Production verified on 2026-12-16:** `datamind-analytics.pages.dev` serves all 23 files byte-identical to the verified PR preview, the CSP exactly matches `public/_headers`, and the smoke suite passes 9 of 9 with zero CSP violations (DECISIONS §7). | `DM_BASE_URL` runs, DECISIONS §7, FEASIBILITY §9 |
+| 10 Docs | **Done.** Updated for steps 1–9, plus the permanent design, UX and writing standards (UI_UX_SPEC §1, §10, §11; CLAUDE.md) | PR #1 and the M0 completion PR |
 
 **Exit criteria**
 

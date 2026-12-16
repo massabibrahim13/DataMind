@@ -589,6 +589,17 @@ timings, including the service worker's fetch. This verifies U2 for the engine.
 | SPA fallback | Unknown paths, including `/library`, `/_headers` and `/engine/1.32.0/duckdb-eh.wasm` without the service worker, return `index.html` with status 200. A missing `/assets/…` file also returned `index.html`, **with the one-year `immutable` header** from the `/assets/*` rule. Fixed by OD-14: it now carries `max-age=0, must-revalidate`. | `curl` |
 | Asset caching and 404 experiments | See FEASIBILITY §9: headers after OD-14, return-visit timings with and without the one-year rule, the `/assets/404.html` experiment (OD-15), and the Tailwind scanning finding (OD-16) | FEASIBILITY §9 |
 
+**M0 production (2026-12-16)**: `https://datamind-analytics.pages.dev`, deployment `77dd0c19` of the merge commit
+`50db650`, Edge 159 from the dev laptop.
+
+| Measurement | Value | Source |
+|---|---|---|
+| Files served | All 23 identical (status and SHA-256) to the verified PR head preview `bf74c52e` | deployment comparison script |
+| Headers | The CSP on `/` is byte-identical to `public/_headers`. Every path tested (`/`, `/library`, a nested app path, a missing asset, `/sw.js`) carries the other security headers. No `X-Robots-Tag` (Pages adds it to previews only). `http://` redirects to `https://` with a 301. | `curl` |
+| 404 and SPA fallback | A missing `/assets/` file gets 404 with `no-store`; `/library` and `/library/some/deep/path` get the app with 200 | `curl`, smoke suite |
+| Smoke suite | 9 of 9 pass in 48 s, zero CSP violations, every request inside the allowlist | `DM_BASE_URL` run |
+| Engine load, cold / warm | Cold 3.7, 4.3 and 6.7 s (three runs) and 4.3 s in the smoke run; warm 1.5 s. The slow cold run spent 4.3 s on the jsDelivr engine download, against 1.7–1.8 s in the others, with the same 5,068 KiB transfer and about 470 ms to first byte. So cold-load variance comes from jsDelivr's throughput, not from Pages. The parquet extension from Pages took 0.23–0.26 s each time. | cold-load script, smoke log |
+
 ## 8. Unverified assumptions register
 
 These statements are relied on but **not measured**. Each has an owner milestone. Assumptions

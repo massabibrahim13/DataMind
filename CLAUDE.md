@@ -8,9 +8,9 @@ evidence-backed advisor. It is a static app on Cloudflare Pages
 
 **Current phase:** the architecture is approved with corrections (2026-12-15). M0 Part A, the
 feasibility spikes, is done: see `docs/FEASIBILITY.md` and `spikes/m0-feasibility/`. M0 Part B,
-the foundations (`docs/ROADMAP.md`), was approved on 2026-12-15 and is in progress. Its scope is
-the repo, scaffold, shell, engine loader, headers, smoke tests, CI and deployment, and nothing
-more. Feature work (M1 onwards) starts only after the M0 exit criteria are met.
+the foundations, is done: every M0 exit criterion was verified on production on 2026-12-16
+(`docs/ROADMAP.md`). Next: the design review of the existing shell against `docs/UI_UX_SPEC.md`
+§11, reported to the user before any change. Then M1, after the user approves its plan.
 
 ## Hard constraints (never violate)
 
