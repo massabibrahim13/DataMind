@@ -25,3 +25,7 @@ DataMind bundles or vendors the following third-party software and font componen
 - `lucide-react` (1.92.0): ISC License.
 - `dexie` (4.4.7): Apache License 2.0.
 - `zod` (4.6.7): MIT License.
+- `comlink` (4.4.2): Apache License 2.0.
+- `hash-wasm` (4.13.0): MIT License.
+- `apache-arrow` (17.0.0): Apache License 2.0.
+- `xlsx` (SheetJS Community Edition 0.20.3): Apache License 2.0.
