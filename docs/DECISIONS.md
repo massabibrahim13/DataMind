@@ -397,6 +397,39 @@
   - WebLLM is reachable only from the LLM worker.
 - **Status:** Accepted.
 
+### ADR-026 — Visual direction: IBM Plex Sans, JetBrains Mono, and Deep Mineral Teal
+- **Context.** Before building M1 screens, a formal design review of the M0 shell checked
+  typography, contrast, focus indicators and responsive shell behaviour against `UI_UX_SPEC.md`
+  §11:
+  - `@fontsource-variable/inter@5.3.2` (Google Fonts variable build) was measured in Edge on both
+    `wght` and `standard` files to strip OpenType `cv05` and `zero`, leaving `1`/`l`/`I` weakly
+    differentiated, and defaulted to proportional digits (`56.95` vs `86.63 px` for ten `1`s vs
+    `8`s at 14 px).
+  - The M0 blue accent (`oklch(0.5 0.16 262)`) was close to `info` badges and generic SaaS
+    indigo templates, `src/ui/button.tsx` used a 50%-opacity outer focus halo (`2.24:1` light,
+    `2.73:1` dark), `--input` border contrast (`1.48:1` light, `1.68:1` dark) sat below 3:1,
+    and the shell lacked `768 px` collapsed and `375 px` mobile-drawer layouts.
+- **Decision (approved by product owner, 2026-12-22).**
+  - **UI typeface:** IBM Plex Sans Variable (`@fontsource-variable/ibm-plex-sans@5.3.1`, OFL-1.1),
+    Latin and Latin-extended subsets only. Native tabular figures (`84.00 px` for 10 digits at
+    14 px) and clear `1`/`l`/`I` and `0`/`O` disambiguation out of the box.
+  - **Monospace typeface:** JetBrains Mono Variable (`@fontsource-variable/jetbrains-mono@5.3.1`,
+    OFL-1.1), Latin and Latin-extended subsets only (`84.00 px` for 10 digits at 14 px).
+  - **Accent colour (Deep Mineral Teal):** `oklch(0.46 0.095 196)` (`#006869`) in light mode
+    (`6.60:1` on background, `6.32:1` primary-foreground on primary, `12.38:1` sidebar active
+    label) and `oklch(0.74 0.095 196)` (`#57BEBE`) in dark mode (`8.81:1` on background,
+    `8.20:1` on card, `8.92:1` primary-foreground on primary, `12.81:1` sidebar active label).
+  - **Accessibility & shell fixes:** solid `2 px` `--ring` focus outline on buttons, accessible
+    `--input` border contrast (`oklch(0.6 0 0)` = `3.95:1` light; `oklch(1 0 0 / 38%)` = `3.54:1`
+    dark), `--info` and `--warning` status tokens (`>= 6.4:1` text contrast), aligned favicon,
+    non-breaking `SHA-256`, `56 px` collapsed sidebar by default at `768–1023 px` (with `[`
+    toggle), and mobile drawer below `768 px`.
+- **Consequences.**
+  - Combined self-hosted font size (`76.67 kB` + `55.59 kB` = `132.26 kB` in `dist/assets/`) is
+    **`1.26 kB` smaller** than Inter alone (`133.52 kB`), while adding JetBrains Mono.
+  - Zero CSP changes (`font-src 'self'`).
+- **Status:** Accepted.
+
 ---
 
 ## 2. Superseded decisions (from the v0.1 server-based proposal)
@@ -599,6 +632,15 @@ timings, including the service worker's fetch. This verifies U2 for the engine.
 | 404 and SPA fallback | A missing `/assets/` file gets 404 with `no-store`; `/library` and `/library/some/deep/path` get the app with 200 | `curl`, smoke suite |
 | Smoke suite | 9 of 9 pass in 48 s, zero CSP violations, every request inside the allowlist | `DM_BASE_URL` run |
 | Engine load, cold / warm | Cold 3.7, 4.3 and 6.7 s (three runs) and 4.3 s in the smoke run; warm 1.5 s. The slow cold run spent 4.3 s on the jsDelivr engine download, against 1.7–1.8 s in the others, with the same 5,068 KiB transfer and about 470 ms to first byte. So cold-load variance comes from jsDelivr's throughput, not from Pages. The parquet extension from Pages took 0.23–0.26 s each time. | cold-load script, smoke log |
+
+**M1 visual direction and shell improvements (2026-12-22)**, production build (`feat/m1-data-ingestion`, ADR-026):
+
+| Measurement | Value | Source |
+|---|---|---|
+| Self-hosted fonts in `dist/assets/` | IBM Plex Sans Variable (`45.71 + 30.96 = 76.67 kB`) + JetBrains Mono Variable (`40.40 + 15.19 = 55.59 kB`) = **132.26 kB** total (−1.26 kB vs Inter alone at `133.52 kB`) | `npm run build` |
+| `dist/` totals | 25 files, 4.42 MiB total; main JS `440.59 kB` (`145.95 kB` gzip); CSS `35.50 kB` (`7.88 kB` gzip) | `npm run build` |
+| Accent & token contrast (Edge 159) | Light `--primary` (`#006869`): `6.60:1` on bg, `6.32:1` fg-on-primary; Dark `--primary` (`#57bebe`): `8.81:1` on bg, `8.20:1` on card, `8.92:1` fg-on-primary; `--input`: `3.95:1` light, `3.54:1` dark (`3.30:1` on card); `--info` `6.48:1` / `8.80:1`; `--warning` `6.45:1` / `9.52:1` | contrast probe |
+| Responsive layout (`1440`, `1024`, `768`, `375` px; light & dark) | 0 horizontal overflow on `documentElement` and `<main>`; `768 px` defaults collapsed (`56 px`); `375 px` uses mobile drawer; `"SHA-256"` stays single-line (`1` rect); solid `2 px` `--ring` focus outline on buttons | `verify-shell` + `shell.spec.ts` |
 
 ## 8. Unverified assumptions register
 
