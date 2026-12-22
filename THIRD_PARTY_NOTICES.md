@@ -23,3 +23,5 @@ DataMind bundles or vendors the following third-party software and font componen
 - `radix-ui` (1.8.4), `cn` (0.5.2), `tw-animate-css` (1.5.0), `shadcn/ui` CSS (`src/ui/shadcn-tailwind.css`): MIT License.
 - `class-variance-authority` (0.7.1): Apache License 2.0.
 - `lucide-react` (1.92.0): ISC License.
+- `dexie` (4.4.7): Apache License 2.0.
+- `zod` (4.6.7): MIT License.

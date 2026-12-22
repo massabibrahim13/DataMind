@@ -641,6 +641,7 @@ timings, including the service worker's fetch. This verifies U2 for the engine.
 | `dist/` totals | 25 files, 4.42 MiB total; main JS `440.59 kB` (`145.95 kB` gzip); CSS `35.50 kB` (`7.88 kB` gzip) | `npm run build` |
 | Accent & token contrast (Edge 159) | Light `--primary` (`#006869`): `6.60:1` on bg, `6.32:1` fg-on-primary; Dark `--primary` (`#57bebe`): `8.81:1` on bg, `8.20:1` on card, `8.92:1` fg-on-primary; `--input`: `3.95:1` light, `3.54:1` dark (`3.30:1` on card); `--info` `6.48:1` / `8.80:1`; `--warning` `6.45:1` / `9.52:1` | contrast probe |
 | Responsive layout (`1440`, `1024`, `768`, `375` px; light & dark) | 0 horizontal overflow on `documentElement` and `<main>`; `768 px` defaults collapsed (`56 px`); `375 px` uses mobile drawer; `"SHA-256"` stays single-line (`1` rect); solid `2 px` `--ring` focus outline on buttons | `verify-shell` + `shell.spec.ts` |
+| U9: `FileSystemHandle.move()` after DuckDB Parquet write + `dropFile()` (Edge 159) | **`method=move` succeeded** (`301`-byte Parquet written to `opfs://tmp/...`, dropped, moved to `/p/default/ds/.../v/...parquet`, queried via `read_parquet`) | `tests/browser/storage.test.ts` |
 
 ## 8. Unverified assumptions register
 
@@ -657,7 +658,7 @@ are moved to §7 only when measured.
 | U6 | Large-tier limits hold on 8 GB-RAM devices | Same | M8 or on user report; warning based on `deviceMemory` until then |
 | U7 | The cheap XLSX `<dimension>` read works before a full parse | Rejecting oversize workbooks quickly | M1 |
 | U8 | The parquet extension loads in the Node duckdb-wasm build for engine tests | Test design | M1 |
-| U9 | `FileSystemHandle.move()` works on a file DuckDB has written, after `dropFile` | Commit protocol | M1 |
+| U9 | `FileSystemHandle.move()` works on a file DuckDB has written, after `dropFile` | Commit protocol | **Edge 159 measured in M1 Step 1** (§7); copy+delete fallback tested for unsupported engines |
 | U10 | Without a service worker (private modes, some browsers), the direct-URL fallback works under the same CSP | Engine availability | **Chromium measured in M0 Part B** (§7). Firefox and WebKit: M1 |
 | U11 | Model speed and accuracy on mid-range and discrete GPUs (only the UHD 620 was measured) | Tier recommendations for typical visitors | M6 (any second device available), otherwise stated as unknown in the UI |
 | U12 | WebLLM reuses the KV cache for a shared system-prompt prefix across independent requests | Prefill dominates latency | M6 |
