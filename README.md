@@ -21,7 +21,7 @@ site with no backend and no paid services.
 |---|---|
 | Architecture and requirements | Approved ([docs/](docs/)) |
 | M0 Part A: feasibility spikes on real hardware | Done ([FEASIBILITY.md](docs/FEASIBILITY.md)) |
-| M0 Part B: repository, app shell, engine loader, CI, deployment | In progress |
+| M0 Part B: repository, app shell, engine loader, CI, deployment | Done (the shell is live at <https://datamind-analytics.pages.dev>) |
 | M1 onwards: import, profiling, cleaning, analytics, dashboards, advisor | Not started ([ROADMAP.md](docs/ROADMAP.md)) |
 
 ## Design
