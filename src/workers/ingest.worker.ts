@@ -291,7 +291,34 @@ const workerApi = {
   async redetect(req: RedetectRequest): Promise<WorkerResult<StageAndDetectData>> {
     try {
       let cached = stagedCache.get(req.sourceId);
-      if (!cached && req.opfsSegments && req.opfsSegments.length > 0) {
+      const opfsRequested = req.opfsSegments && req.opfsSegments.length > 0;
+      const cacheMatchesPath =
+        cached && (!opfsRequested || cached.tmpOriginalSegments?.join('/') === req.opfsSegments?.join('/'));
+
+      if (opfsRequested && !cacheMatchesPath && req.opfsSegments) {
+        const root = await getOpfsRoot();
+        const fh = await getFileHandleAt(root, req.opfsSegments, false);
+        const file = await fh.getFile();
+        let sha256 = req.sha256;
+        if (!sha256) {
+          const hasher = await createSHA256();
+          hasher.init();
+          const reader = file.stream().getReader();
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            hasher.update(value);
+          }
+          sha256 = hasher.digest('hex');
+        }
+        cached = {
+          blob: file,
+          sha256,
+          fileName: req.fileName ?? file.name ?? 'dataset',
+          tmpOriginalSegments: req.opfsSegments,
+        };
+        stagedCache.set(req.sourceId, cached);
+      } else if (!cached && req.opfsSegments && req.opfsSegments.length > 0) {
         const root = await getOpfsRoot();
         const fh = await getFileHandleAt(root, req.opfsSegments, false);
         const file = await fh.getFile();

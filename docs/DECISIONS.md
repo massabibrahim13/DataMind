@@ -643,6 +643,7 @@ timings, including the service worker's fetch. This verifies U2 for the engine.
 | Responsive layout (`1440`, `1024`, `768`, `375` px; light & dark) | 0 horizontal overflow on `documentElement` and `<main>`; `768 px` defaults collapsed (`56 px`); `375 px` uses mobile drawer; `"SHA-256"` stays single-line (`1` rect); solid `2 px` `--ring` focus outline on buttons | `verify-shell` + `shell.spec.ts` |
 | U9: `FileSystemHandle.move()` after DuckDB Parquet write + `dropFile()` (Edge 159) | **`method=move` succeeded** (`301`-byte Parquet written to `opfs://tmp/...`, dropped, moved to `/p/default/ds/.../v/...parquet`, queried via `read_parquet`) | `tests/browser/storage.test.ts` |
 | U7: Cheap XLSX `<dimension>` pre-parse + `hash-wasm` streaming in worker (Edge 159 & Node) | **Rejected `A1:H1100000` (8.8M cells) with `OVER_LIMIT` before `import('xlsx')`** (`loadXlsx` spy = `0` calls in Node; `< 10 ms` inside real ingest Web Worker); `hash-wasm` SHA-256 matched WebCrypto | `detect.test.ts`, `ingest-worker.test.ts` |
+| U8 & `dm-rowsha256-v1` parity (Node DuckDB-WASM 1.4.3 & Edge 159) | Self-hosted `parquet.duckdb_extension.wasm` loaded in Node `@duckdb/duckdb-wasm`; golden SHA-256 (`903bb919b5eb8403dc21b32a8d93bb956c2c9153c52342ab060fc418045cf3e3`) matched `node:crypto` and DuckDB `strlen`/Parquet streaming; full browser CSV/XLSX import, sidecar capture, replay (I3), integrity tamper check, and Condition 5 shared-`Source` GC verified | `checksum.test.ts`, `sql-compiler.test.ts`, `tests/browser/pipeline.test.ts` |
 
 ## 8. Unverified assumptions register
 
@@ -658,7 +659,7 @@ are moved to §7 only when measured.
 | U5 | Large-tier limits hold for text-heavy data (long strings) | Memory crashes inside the "accepted" range | M1 text-heavy fixture |
 | U6 | Large-tier limits hold on 8 GB-RAM devices | Same | M8 or on user report; warning based on `deviceMemory` until then |
 | U7 | The cheap XLSX `<dimension>` read works before a full parse | Rejecting oversize workbooks quickly | **Measured in M1 Step 2** (§7); `readXlsxDimensionsCheap` rejects `>8M`-cell workbooks before `xlsx` loads |
-| U8 | The parquet extension loads in the Node duckdb-wasm build for engine tests | Test design | M1 |
+| U8 | The parquet extension loads in the Node duckdb-wasm build for engine tests | Test design | **Measured in M1 Step 3** (§7); `tests/helpers/duckdb-node.ts` loads `parquet` via loopback repo and workspace-local cache |
 | U9 | `FileSystemHandle.move()` works on a file DuckDB has written, after `dropFile` | Commit protocol | **Edge 159 measured in M1 Step 1** (§7); copy+delete fallback tested for unsupported engines |
 | U10 | Without a service worker (private modes, some browsers), the direct-URL fallback works under the same CSP | Engine availability | **Chromium measured in M0 Part B** (§7). Firefox and WebKit: M1 |
 | U11 | Model speed and accuracy on mid-range and discrete GPUs (only the UHD 620 was measured) | Tier recommendations for typical visitors | M6 (any second device available), otherwise stated as unknown in the UI |

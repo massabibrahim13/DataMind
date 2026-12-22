@@ -48,6 +48,7 @@ export interface VersionColumnSchema {
   readonly name: string;
   readonly originalHeader: string;
   readonly type: string;
+  readonly sqlType?: string;
   readonly role: string;
   readonly defaultAggregation: string;
   readonly unit?: string;
