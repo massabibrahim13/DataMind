@@ -282,6 +282,7 @@ function inferSemanticRole(
 export interface ColumnInferenceHint {
   readonly currencySymbol?: string;
   readonly isPercent?: boolean;
+  readonly nativeExcelNumeric?: boolean;
 }
 
 export function inferImportColumns(
@@ -300,6 +301,7 @@ export function inferImportColumns(
       originalHeader: '',
       name: `column_${colIdx + 1}`,
     };
+    const hint = columnHints[colIdx];
     const nonNullValues = sampleRows
       .map((r) => r[colIdx] ?? null)
       .filter((v): v is string => v !== null && !isDefaultNullToken(v))
@@ -394,6 +396,7 @@ export function inferImportColumns(
             parse.decimalSeparator = ',';
             parse.thousandsSeparator = '.';
           } else if (
+            !hint?.nativeExcelNumeric &&
             (numStats.hasAmbiguous3DigitDot || numStats.hasAmbiguous3DigitComma) &&
             !numStats.hasDecimalDot &&
             !numStats.hasDecimalComma
@@ -449,7 +452,6 @@ export function inferImportColumns(
       }
     }
 
-    const hint = columnHints[colIdx];
     const { role, defaultAggregation } = inferSemanticRole(
       name,
       type,

@@ -51,6 +51,7 @@ export interface XlsxApi {
 export interface ExcelColumnHint {
   readonly currencySymbol?: string;
   readonly isPercent?: boolean;
+  readonly nativeExcelNumeric?: boolean;
 }
 
 export interface ExcelRegionExtraction {
@@ -86,6 +87,7 @@ function formatCellAsText(
   formulaWithoutCache: boolean;
   currencySymbol?: string;
   isPercent?: boolean;
+  isNativeNumeric?: boolean;
 } {
   if (!cell) return { text: null, formulaWithoutCache: false };
   // Formula without cached value arrives in SheetJS as t:'e' or f without v (measured in M0).
@@ -110,6 +112,7 @@ function formatCellAsText(
     return {
       text: String(cell.v),
       formulaWithoutCache: false,
+      isNativeNumeric: true,
       ...(curr ? { currencySymbol: curr } : {}),
       ...(isPercent ? { isPercent: true } : {}),
     };
@@ -361,6 +364,7 @@ function resolveMergedValue(
   isMergedNonTopLeft: boolean;
   currencySymbol?: string;
   isPercent?: boolean;
+  isNativeNumeric?: boolean;
 } {
   for (const m of merges) {
     if (r >= m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c) {
@@ -444,6 +448,8 @@ export function extractExcelRegion(
   const colCount = region.endCol - region.startCol + 1;
   const colCurrency: Array<string | undefined> = Array.from({ length: colCount }, () => undefined);
   const colPercent: boolean[] = Array.from({ length: colCount }, () => false);
+  const colNativeNumericCount: number[] = Array.from({ length: colCount }, () => 0);
+  const colStringNonNullCount: number[] = Array.from({ length: colCount }, () => 0);
   const stagingRows: Array<{ rowId: number; srcRef: string; values: Array<string | null> }> = [];
   const sampleRows: Array<Array<string | null>> = [];
   const sampleLimit = options.sampleLimit ?? 150;
@@ -465,7 +471,14 @@ export function extractExcelRegion(
       if (resolved.isMergedNonTopLeft && mergedPolicy === 'keep-top-left') {
         val = null;
       }
-      if (val !== null && val.trim().length > 0) anyNonNull = true;
+      if (val !== null && val.trim().length > 0) {
+        anyNonNull = true;
+        if (resolved.isNativeNumeric) {
+          colNativeNumericCount[idx] = (colNativeNumericCount[idx] ?? 0) + 1;
+        } else {
+          colStringNonNullCount[idx] = (colStringNonNullCount[idx] ?? 0) + 1;
+        }
+      }
       values.push(val);
     }
 
@@ -480,6 +493,9 @@ export function extractExcelRegion(
   const columnHints: ExcelColumnHint[] = Array.from({ length: colCount }, (_, idx) => ({
     ...(colCurrency[idx] ? { currencySymbol: colCurrency[idx] } : {}),
     ...(colPercent[idx] ? { isPercent: true } : {}),
+    ...((colNativeNumericCount[idx] ?? 0) > 0 && (colStringNonNullCount[idx] ?? 0) === 0
+      ? { nativeExcelNumeric: true }
+      : {}),
   }));
 
   if (formulaNoCacheCount > 0) {
