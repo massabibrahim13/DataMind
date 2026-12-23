@@ -165,7 +165,8 @@ test('recovers after a hard reload that bypasses the service worker', async ({ p
 test('sections that are not built yet say so and offer no controls', async ({ page, context, baseURL }) => {
   const seen = await monitor(context, page);
   await page.goto('/');
-  for (const label of SECTION_LABELS.slice(1)) {
+  const unbuiltLabels = SECTION_LABELS.filter((label) => label !== 'Overview' && label !== 'Data Library');
+  for (const label of unbuiltLabels) {
     await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: label }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(label);
     await expect(page.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');

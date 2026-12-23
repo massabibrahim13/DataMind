@@ -2,6 +2,8 @@ import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { StorageFooter } from '@/features/storage/StorageFooter';
+import { WorkspaceBanners } from '@/features/storage/WorkspaceBanners';
 import { Button } from '@/ui/button';
 import { EngineStatus } from './engine-status';
 import { SECTIONS, type Section } from './sections';
@@ -94,6 +96,7 @@ function SidebarNav({
         ))}
       </ul>
       <div className="flex flex-col gap-1 border-t pt-2">
+        <StorageFooter collapsed={collapsed} {...(onNavigate ? { onNavigate } : {})} />
         <ul className="flex flex-col gap-0.5">
           {settings.map((section) => (
             <li key={section.path}>
@@ -204,17 +207,7 @@ export function AppShell() {
         Skip to content
       </a>
 
-      <div
-        className={cn(
-          'hidden items-center border-r border-b bg-sidebar font-semibold md:flex',
-          collapsed ? 'justify-center px-0' : 'gap-2 px-4',
-        )}
-      >
-        <img src="/favicon.svg" alt="" className="size-5 shrink-0" />
-        <span className={collapsed ? 'sr-only' : 'truncate'}>DataMind</span>
-      </div>
-
-      <header className="flex min-w-0 items-center justify-between gap-2 border-b px-3 sm:gap-4 sm:px-6">
+      <header className="flex min-w-0 items-center justify-between gap-2 border-b px-3 sm:gap-4 sm:px-6 md:col-start-2 md:row-start-1">
         <div className="flex min-w-0 items-center gap-2">
           <Button
             ref={menuButtonRef}
@@ -243,8 +236,19 @@ export function AppShell() {
       </header>
 
       {isMedium && (
-        <aside className="hidden border-r bg-sidebar md:block">
-          <SidebarNav collapsed={collapsed} onToggleCollapse={toggleSidebar} />
+        <aside className="hidden border-r bg-sidebar md:col-start-1 md:row-start-1 md:row-span-2 md:flex md:flex-col">
+          <div
+            className={cn(
+              'flex h-12 shrink-0 items-center border-b font-semibold',
+              collapsed ? 'justify-center px-0' : 'gap-2 px-4',
+            )}
+          >
+            <img src="/favicon.svg" alt="" className="size-5 shrink-0" />
+            <span className={collapsed ? 'sr-only' : 'truncate'}>DataMind</span>
+          </div>
+          <div className="min-h-0 flex-1">
+            <SidebarNav collapsed={collapsed} onToggleCollapse={toggleSidebar} />
+          </div>
         </aside>
       )}
 
@@ -284,7 +288,12 @@ export function AppShell() {
         </div>
       )}
 
-      <main id="main" tabIndex={-1} className="overflow-auto p-4 focus:outline-none sm:p-6">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="overflow-auto p-4 focus:outline-none sm:p-6 md:col-start-2 md:row-start-2"
+      >
+        <WorkspaceBanners />
         <Outlet />
       </main>
     </div>

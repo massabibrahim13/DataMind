@@ -29,3 +29,4 @@ DataMind bundles or vendors the following third-party software and font componen
 - `hash-wasm` (4.13.0): MIT License.
 - `apache-arrow` (17.0.0): Apache License 2.0.
 - `xlsx` (SheetJS Community Edition 0.20.3): Apache License 2.0.
+- `@tanstack/react-virtual` (3.15.4): MIT License.

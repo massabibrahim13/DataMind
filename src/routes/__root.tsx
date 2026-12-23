@@ -1,6 +1,7 @@
 import { createRootRoute, Link } from '@tanstack/react-router';
 import { PageHeader } from '@/app/page';
 import { AppShell } from '@/app/shell';
+import { WorkspaceProvider } from '@/features/storage/workspace';
 
 function NotFound() {
   return (
@@ -14,6 +15,10 @@ function NotFound() {
 }
 
 export const Route = createRootRoute({
-  component: AppShell,
+  component: () => (
+    <WorkspaceProvider>
+      <AppShell />
+    </WorkspaceProvider>
+  ),
   notFoundComponent: NotFound,
 });

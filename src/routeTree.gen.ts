@@ -17,6 +17,9 @@ import { Route as ExplorerRouteImport } from './routes/explorer'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as LibraryIndexRouteImport } from './routes/library.index'
+import { Route as LibraryDatasetIdRouteImport } from './routes/library.$datasetId'
+import { Route as LibraryImportRouteImport } from './routes/library.import'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +61,21 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LibraryIndexRoute = LibraryIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LibraryRoute,
+} as any)
+const LibraryDatasetIdRoute = LibraryDatasetIdRouteImport.update({
+  id: '/$datasetId',
+  path: '/$datasetId',
+  getParentRoute: () => LibraryRoute,
+} as any)
+const LibraryImportRoute = LibraryImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => LibraryRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -65,9 +83,12 @@ export interface FileRoutesByFullPath {
   '/cleaning': typeof CleaningRoute
   '/dashboards': typeof DashboardsRoute
   '/explorer': typeof ExplorerRoute
-  '/library': typeof LibraryRoute
+  '/library': typeof LibraryRouteWithChildren
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
+  '/library/$datasetId': typeof LibraryDatasetIdRoute
+  '/library/import': typeof LibraryImportRoute
+  '/library/': typeof LibraryIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -75,9 +96,11 @@ export interface FileRoutesByTo {
   '/cleaning': typeof CleaningRoute
   '/dashboards': typeof DashboardsRoute
   '/explorer': typeof ExplorerRoute
-  '/library': typeof LibraryRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
+  '/library/$datasetId': typeof LibraryDatasetIdRoute
+  '/library/import': typeof LibraryImportRoute
+  '/library': typeof LibraryIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -86,9 +109,12 @@ export interface FileRoutesById {
   '/cleaning': typeof CleaningRoute
   '/dashboards': typeof DashboardsRoute
   '/explorer': typeof ExplorerRoute
-  '/library': typeof LibraryRoute
+  '/library': typeof LibraryRouteWithChildren
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
+  '/library/$datasetId': typeof LibraryDatasetIdRoute
+  '/library/import': typeof LibraryImportRoute
+  '/library/': typeof LibraryIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +127,9 @@ export interface FileRouteTypes {
     | '/library'
     | '/reports'
     | '/settings'
+    | '/library/$datasetId'
+    | '/library/import'
+    | '/library/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -108,9 +137,11 @@ export interface FileRouteTypes {
     | '/cleaning'
     | '/dashboards'
     | '/explorer'
-    | '/library'
     | '/reports'
     | '/settings'
+    | '/library/$datasetId'
+    | '/library/import'
+    | '/library'
   id:
     | '__root__'
     | '/'
@@ -121,6 +152,9 @@ export interface FileRouteTypes {
     | '/library'
     | '/reports'
     | '/settings'
+    | '/library/$datasetId'
+    | '/library/import'
+    | '/library/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -129,7 +163,7 @@ export interface RootRouteChildren {
   CleaningRoute: typeof CleaningRoute
   DashboardsRoute: typeof DashboardsRoute
   ExplorerRoute: typeof ExplorerRoute
-  LibraryRoute: typeof LibraryRoute
+  LibraryRoute: typeof LibraryRouteWithChildren
   ReportsRoute: typeof ReportsRoute
   SettingsRoute: typeof SettingsRoute
 }
@@ -192,8 +226,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/library/': {
+      id: '/library/'
+      path: '/'
+      fullPath: '/library/'
+      preLoaderRoute: typeof LibraryIndexRouteImport
+      parentRoute: typeof LibraryRoute
+    }
+    '/library/$datasetId': {
+      id: '/library/$datasetId'
+      path: '/$datasetId'
+      fullPath: '/library/$datasetId'
+      preLoaderRoute: typeof LibraryDatasetIdRouteImport
+      parentRoute: typeof LibraryRoute
+    }
+    '/library/import': {
+      id: '/library/import'
+      path: '/import'
+      fullPath: '/library/import'
+      preLoaderRoute: typeof LibraryImportRouteImport
+      parentRoute: typeof LibraryRoute
+    }
   }
 }
+
+interface LibraryRouteChildren {
+  LibraryDatasetIdRoute: typeof LibraryDatasetIdRoute
+  LibraryImportRoute: typeof LibraryImportRoute
+  LibraryIndexRoute: typeof LibraryIndexRoute
+}
+
+const LibraryRouteChildren: LibraryRouteChildren = {
+  LibraryDatasetIdRoute: LibraryDatasetIdRoute,
+  LibraryImportRoute: LibraryImportRoute,
+  LibraryIndexRoute: LibraryIndexRoute,
+}
+
+const LibraryRouteWithChildren =
+  LibraryRoute._addFileChildren(LibraryRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -201,7 +271,7 @@ const rootRouteChildren: RootRouteChildren = {
   CleaningRoute: CleaningRoute,
   DashboardsRoute: DashboardsRoute,
   ExplorerRoute: ExplorerRoute,
-  LibraryRoute: LibraryRoute,
+  LibraryRoute: LibraryRouteWithChildren,
   ReportsRoute: ReportsRoute,
   SettingsRoute: SettingsRoute,
 }

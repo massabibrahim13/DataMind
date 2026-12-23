@@ -1,6 +1,10 @@
 // Versioned Zod schemas for DetectionReport and ImportSpec (FR-ING-001..018, DATA_INTEGRITY §2-4, NFR-MNT-002).
 import { z } from 'zod';
 
+// Disable Zod v4 JIT `new Function(...)` compilation probe so strict CSP `script-src 'self' 'wasm-unsafe-eval'`
+// never logs eval violations in main thread or ingest workers.
+z.config({ jitless: true });
+
 export const FileFormatSchema = z.enum(['csv', 'tsv', 'txt', 'xlsx', 'xlsm', 'xls']);
 export type FileFormat = z.infer<typeof FileFormatSchema>;
 
