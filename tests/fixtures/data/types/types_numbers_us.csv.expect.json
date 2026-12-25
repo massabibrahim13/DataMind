@@ -1,0 +1,19 @@
+{
+  "fixture": "types/types_numbers_us.csv",
+  "group": "types",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedRowCount": 2,
+  "expectedColumnCount": 5,
+  "expectedRejectCount": 0,
+  "expectedCastFailureCount": 0,
+  "sqlChecks": [
+    {
+      "sql": "SELECT ROUND(SUM(currency_amt), 2)::VARCHAR AS cur, ROUND(SUM(neg_paren), 2)::VARCHAR AS neg FROM stg_projected",
+      "expectedFirstRow": {
+        "cur": "2034.50",
+        "neg": "-29.75"
+      }
+    }
+  ]
+}

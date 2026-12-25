@@ -22,10 +22,10 @@ describe('Synthetic sample datasets (public/samples/ & docs/SAMPLES.md)', () => 
 
   beforeAll(async () => {
     duck = await createNodeDuckDb(true);
-  });
+  }, 30_000);
 
   afterAll(async () => {
-    await duck.close();
+    await (duck as NodeDuckDbHandle | undefined)?.close();
   });
 
   it('imports retail_sales_synthetic.csv with 0 decisions/failures and exact reference revenue & units', async () => {

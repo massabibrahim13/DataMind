@@ -1,0 +1,8 @@
+{
+  "fixture": "dialects/dialect_tab.tsv",
+  "group": "dialects",
+  "outcome": "import_ok",
+  "expectedFormat": "tsv",
+  "expectedRowCount": 2,
+  "expectedColumnCount": 3
+}

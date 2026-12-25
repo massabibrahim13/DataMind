@@ -1,0 +1,9 @@
+id,note,val
+1,"quoted
+crlf",10
+2,SHORT_ROW
+3,bad_num,not_an_int4,extra,40,SURPLUS_COL
+5,ok,50
+6,ok2,60
+7,ok3,70
+8,ok4,80

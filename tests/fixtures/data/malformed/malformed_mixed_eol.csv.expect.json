@@ -1,0 +1,11 @@
+{
+  "fixture": "malformed/malformed_mixed_eol.csv",
+  "group": "malformed",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedWarnings": ["MIXED_LINE_ENDINGS"],
+  "expectedRowCount": 3,
+  "expectedColumnCount": 3,
+  "expectedRejectCount": 0,
+  "notes": "Mixed CRLF/LF endings are warned and normalized outside quotes during UTF-8 staging."
+}

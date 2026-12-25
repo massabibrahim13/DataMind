@@ -71,7 +71,8 @@ describe('dm-rowsha256-v1 canonical checksum & DuckDB parity (DATA_INTEGRITY §5
   });
 
   it('produces identical digest from DuckDB SQL streaming and detects value swaps/shifts (I2)', async () => {
-    duck = await createNodeDuckDb(true); // Also proves U8: parquet extension loads in Node!
+    // Explicitly disable cache pre-seeding here so U8 exercises the full loopback HTTP extension fetch path.
+    duck = await createNodeDuckDb({ loadParquet: true, preseedExtensionCache: false });
     const { conn } = duck;
 
     const columns: ChecksumColumnDef[] = [

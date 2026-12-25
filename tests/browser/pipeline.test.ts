@@ -276,4 +276,99 @@ describe('Full M1 ingestion pipeline in browser (OPFS + DuckDB + Dexie)', () => 
       await env.metaDb.close();
     }
   });
+
+  it('normalizes mixed CRLF/CR/LF CSV staging in worker while preserving untouched OPFS original SHA-256 and capturing extra-column rejects', async () => {
+    const env = await makeEnv('csv-mixed-eol-ragged');
+    try {
+      // 6/7 valid rows have integer `qty` (>= 85% threshold) so `qty` auto-infers as `integer` and captures 1 cast failure
+      const rawCsv =
+        'id,comment,qty\r\n' +
+        '1,"quoted\r\nline",10\n' +
+        '2,TOO_SHORT\r\n' +
+        '3,bad_int_row,not_a_num\r' +
+        '4,too_wide,40,EXTRA_COL\n' +
+        '5,clean,50\r\n' +
+        '6,clean2,60\n' +
+        '7,clean3,70\r\n' +
+        '8,clean4,80\r' +
+        '9,clean5,90\n';
+      const bytes = new TextEncoder().encode(rawCsv);
+      const tmpOrig = tmpFileSegments('mixed_ragged.csv');
+
+      const detected = await env.worker.stageAndDetect({
+        file: new Blob([bytes]),
+        fileName: 'mixed_ragged.csv',
+        sourceId: 'src_mixed_csv',
+        specId: 'spec_mixed_csv',
+        tmpOriginalSegments: tmpOrig,
+      });
+
+      expect(detected.report.warnings.map((w) => w.code)).toContain('MIXED_LINE_ENDINGS');
+
+      const result = await importFromSpec({
+        metaDb: env.metaDb,
+        root: env.root,
+        engine: { db: env.engine.db, conn: env.engine.conn, duckdbVersion: env.engine.duckdbVersion },
+        worker: env.worker,
+        spec: detected.proposedSpec,
+        tier: detected.report.tier,
+        newSource: {
+          id: 'src_mixed_csv',
+          fileName: 'mixed_ragged.csv',
+          byteSize: bytes.byteLength,
+          sha256: detected.sha256,
+          detectedFormat: detected.report.detectedFormat,
+          tmpOriginalSegments: tmpOrig,
+        },
+        reportWarnings: detected.report.warnings,
+      });
+
+      expect(result.version.rowCount).toBe(7);
+      expect(result.version.rejectCount).toBe(2);
+      expect(result.version.castFailureCount).toBe(1);
+
+      const page = await queryDatasetPage({
+        engine: env.engine,
+        datasetId: result.dataset.id,
+        version: result.version,
+        offset: 0,
+        limit: 10,
+      });
+      expect(page.rows[0]?.comment).toBe('quoted\r\nline');
+
+      const sidecar = await querySidecarPage({
+        engine: env.engine,
+        datasetId: result.dataset.id,
+        version: result.version,
+        offset: 0,
+        limit: 10,
+      });
+      expect(sidecar).toHaveLength(3);
+
+      // Verify original file in OPFS still matches byte-for-byte upload SHA-256 and replays identically
+      const verify = await verifyVersionIntegrity({
+        metaDb: env.metaDb,
+        root: env.root,
+        engine: { db: env.engine.db, conn: env.engine.conn, duckdbVersion: env.engine.duckdbVersion },
+        worker: env.worker,
+        versionId: result.version.id,
+      });
+      expect(verify.verified).toBe(true);
+      expect(verify.sourceIntact).toBe(true);
+
+      const replay = await replayImportSpec({
+        metaDb: env.metaDb,
+        root: env.root,
+        engine: { db: env.engine.db, conn: env.engine.conn, duckdbVersion: env.engine.duckdbVersion },
+        worker: env.worker,
+        expectedVersionId: result.version.id,
+      });
+      expect(replay.matched).toBe(true);
+    } finally {
+      env.worker.dispose();
+      await env.engine.conn.close().catch(() => undefined);
+      await env.engine.db.terminate().catch(() => undefined);
+      await env.metaDb.close();
+    }
+  });
 });

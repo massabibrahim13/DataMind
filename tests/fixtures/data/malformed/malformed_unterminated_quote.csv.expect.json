@@ -1,0 +1,11 @@
+{
+  "fixture": "malformed/malformed_unterminated_quote.csv",
+  "group": "malformed",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedWarnings": ["UNTERMINATED_QUOTE"],
+  "expectedRowCount": 0,
+  "expectedColumnCount": 3,
+  "expectedRejectCount": 1,
+  "notes": "CSV dialect detector flags UNTERMINATED_QUOTE and DuckDB read_csv rejects the unterminated physical record."
+}

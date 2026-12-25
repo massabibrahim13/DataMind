@@ -34,7 +34,13 @@ import {
 import { type IngestDuckDb, type IngestDuckDbConnection, sqlStringLiteral } from './duckdb-types';
 import { createQuotaExceededError, IngestError, isQuotaExceededError } from './errors';
 import { type FileFormat, type ImportSpec, ImportSpecSchema, type ImportWarning, type SizeTier } from './specs';
-import { buildCsvStageSql, buildSniffCsvSql, compileImportProjectionSql, type DuckDbSniffRow } from './sql-compiler';
+import {
+  buildCsvStageSql,
+  buildSniffCsvSql,
+  compileImportProjectionSql,
+  type DuckDbSniffRow,
+  materializeImportSidecar,
+} from './sql-compiler';
 
 export interface EngineInstance {
   readonly db: IngestDuckDb;
@@ -145,10 +151,14 @@ async function computeTableChecksum(
   return hasher.digest();
 }
 
-async function cleanupStagingTables(conn: IngestDuckDbConnection): Promise<void> {
+async function cleanupStagingTables(
+  conn: IngestDuckDbConnection,
+  extraTempTables: readonly string[] = [],
+): Promise<void> {
+  const dropExtra = extraTempTables.map((t) => `DROP TABLE IF EXISTS ${t};`).join(' ');
   await conn
     .query(
-      'DROP TABLE IF EXISTS stg_raw; DROP TABLE IF EXISTS stg_projected; DROP TABLE IF EXISTS stg_sidecar; DROP TABLE IF EXISTS stg_rejects;',
+      `DROP TABLE IF EXISTS stg_raw; DROP TABLE IF EXISTS stg_projected; DROP TABLE IF EXISTS stg_sidecar; DROP TABLE IF EXISTS stg_rejects; DROP TABLE IF EXISTS stg_reject_scans; ${dropExtra}`,
     )
     .catch(() => undefined);
 }
@@ -184,6 +194,8 @@ async function stageAndMaterializeToTmp(params: {
 
   await ensureDirectory(root, ['tmp']);
 
+  let extraTempTables: readonly string[] = [];
+
   try {
     if (isExcel) {
       const arrow = await worker.extractExcelToArrow({
@@ -213,6 +225,10 @@ async function stageAndMaterializeToTmp(params: {
         sourceOpfsSegments: sourceSegments,
         encoding: spec.encoding ?? 'utf-8',
         targetTmpSegments: tmpUtf8Segs,
+        lineEnding: spec.dialect.lineEnding,
+        delimiter: spec.dialect.delimiter,
+        quote: spec.dialect.quote,
+        escape: spec.dialect.escape,
       });
       if (prep.transcoded) cleanupSegs.push(prep.utf8Segments);
 
@@ -234,7 +250,6 @@ async function stageAndMaterializeToTmp(params: {
         // Ignore sniff_csv heuristics failure on headerless/irregular CSVs; explicit dialect drives staging.
       }
 
-      await engine.conn.query('DROP TABLE IF EXISTS stg_rejects;');
       await engine.conn.query(buildCsvStageSql(utf8Uri, spec.dialect, spec.columns.length));
       await engine.db.dropFile?.(utf8Uri);
       if (prep.transcoded) {
@@ -264,11 +279,14 @@ async function stageAndMaterializeToTmp(params: {
       resolvedSrcRefKind,
       hasRejectsTable,
     );
+    extraTempTables = compiled.projectionSliceTables;
 
-    await engine.conn.query(compiled.createProjectedSql);
-    await engine.conn.query(compiled.createSidecarSql);
+    for (const stmt of compiled.createProjectedStatements) {
+      await engine.conn.query(stmt);
+    }
+    await materializeImportSidecar(engine.conn, compiled);
 
-    // Assert I2/§5.1 invariant: _dm_row_id must be non-null, unique, and dense 1..N before Parquet/checksum.
+    // Assert I2/§5.1 invariant: _dm_row_id must preserve exact staged row count and be non-null, unique, dense 1..N.
     const rowIdRes = await engine.conn.query(compiled.rowIdCheckSql);
     const rowIdStats = rowIdRes.toArray()[0]?.toJSON();
     const totalRows = toBigIntCount(rowIdStats?.total_rows);
@@ -277,7 +295,12 @@ async function stageAndMaterializeToTmp(params: {
     const maxId = toBigIntCount(rowIdStats?.max_id);
     const nullIds = toBigIntCount(rowIdStats?.null_ids);
 
-    if (nullIds !== 0n || distinctIds !== totalRows || (totalRows > 0n && (minId !== 1n || maxId !== totalRows))) {
+    if (
+      totalRows !== rawCount ||
+      nullIds !== 0n ||
+      distinctIds !== totalRows ||
+      (totalRows > 0n && (minId !== 1n || maxId !== totalRows))
+    ) {
       throw new IngestError({
         code: 'ENGINE_FAILED',
         title: 'Internal row identity check failed',
@@ -375,7 +398,7 @@ async function stageAndMaterializeToTmp(params: {
       { cause: error },
     );
   } finally {
-    await cleanupStagingTables(engine.conn);
+    await cleanupStagingTables(engine.conn, extraTempTables);
   }
 }
 

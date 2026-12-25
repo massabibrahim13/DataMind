@@ -1,19 +1,29 @@
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { resolve } from 'node:path';
 import { Field, Int32, makeVector, Schema, Table, tableToIPC, Utf8, type Vector, vectorFromArray } from 'apache-arrow';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createNodeDuckDb, type NodeDuckDbHandle } from '../../../tests/helpers/duckdb-node';
+import { cleanupNodeDuckResources, createNodeDuckDb, type NodeDuckDbHandle } from '../../../tests/helpers/duckdb-node';
 import { buildCanonicalRowsSql, type ChecksumColumnDef, createStreamingRowChecksum } from './checksum';
+import { normalizeMixedCsvLineEndingsBytes } from './encoding';
 import { ImportSpecSchema } from './specs';
-import { buildCsvStageSql, buildSniffCsvSql, compileImportProjectionSql } from './sql-compiler';
+import {
+  buildCsvStageSql,
+  buildSniffCsvSql,
+  compileImportProjectionSql,
+  materializeImportSidecar,
+  PROJECTION_SLICE_SIZE,
+} from './sql-compiler';
 
 describe('DuckDB SQL compiler (CSV staging, store_rejects, typed projection, sidecars)', () => {
   let duck: NodeDuckDbHandle;
 
   beforeAll(async () => {
     duck = await createNodeDuckDb(true);
-  });
+  }, 30_000);
 
   afterAll(async () => {
-    await duck.close();
+    await (duck as NodeDuckDbHandle | undefined)?.close();
   });
 
   it('stages CSV as VARCHAR, captures ragged CSV rejects + typed cast failures, and preserves row order & _dm_src_ref', async () => {
@@ -412,8 +422,342 @@ describe('DuckDB SQL compiler (CSV staging, store_rejects, typed projection, sid
     const total = (await duck.conn.query('SELECT count(*)::BIGINT AS c FROM stg_projected')).toArray()[0]?.toJSON().c;
     expect(total).toBe(2n);
     await duck.conn.query(
-      'DROP TABLE IF EXISTS stg_raw; DROP TABLE IF EXISTS stg_projected; DROP TABLE IF EXISTS stg_sidecar; DROP TABLE IF EXISTS stg_rejects;',
+      'DROP TABLE IF EXISTS stg_raw; DROP TABLE IF EXISTS stg_projected; DROP TABLE IF EXISTS stg_sidecar; DROP TABLE IF EXISTS stg_rejects; DROP TABLE IF EXISTS stg_reject_scans;',
     );
     await duck.db.dropFile('clean.csv');
   });
+
+  it('preserves identical strict numeric validation, explicit _dm_row_id slice joins, row order, and untrimmed sidecar values across 199, 200, 201, and 500 columns', async () => {
+    for (const width of [PROJECTION_SLICE_SIZE - 1, PROJECTION_SLICE_SIZE, PROJECTION_SLICE_SIZE + 1, 500]) {
+      const headers = Array.from({ length: width }, (_, i) => `c${i + 1}`).join(',');
+      // Distinct boundary indices across all tested widths (199, 200, 201, 500):
+      // for >200 cols, tests col 1 (0), slice-0 upper edge col 200 (199), slice-1 lower edge col 201 (200), and final col (width-1).
+      const firstIdx = 0;
+      const slice0EndIdx = width > PROJECTION_SLICE_SIZE ? PROJECTION_SLICE_SIZE - 1 : 1;
+      const slice1StartIdx = width > PROJECTION_SLICE_SIZE ? PROJECTION_SLICE_SIZE : 2;
+      const lastIdx = width === PROJECTION_SLICE_SIZE + 1 ? 2 : width - 1;
+
+      const row1 = Array.from({ length: width }, (_, i) => `${i + 1}.25`);
+      row1[firstIdx] = '"1,234.50"';
+      row1[slice0EndIdx] = '"(45.25)"';
+      row1[slice1StartIdx] = '1.5e2';
+      row1[lastIdx] = '"9,999.75"';
+
+      const row2 = Array.from({ length: width }, () => '10.00');
+      row2[firstIdx] = '"  12,50  "'; // Misplaced US comma decimal with surrounding spaces -> must fail and keep spaces in sidecar!
+      row2[slice0EndIdx] = 'inf'; // Non-finite float -> must fail strict regex!
+      row2[slice1StartIdx] = 'NA'; // Genuine null token -> must become NULL with 0 sidecar entries!
+      row2[lastIdx] = '1_000'; // Underscore grouping -> must fail strict regex!
+
+      const row3 = Array.from({ length: width }, (_, i) => `${(i + 1) * 10}.00`);
+      row3[firstIdx] = '  N/A  '; // Genuine padded null token -> NULL, 0 sidecar entries
+      row3[lastIdx] = 'NaN'; // Non-finite -> must fail strict regex!
+
+      const csvBytes = new TextEncoder().encode(
+        `${headers}\n${row1.join(',')}\n${row2.join(',')}\n${row3.join(',')}\n`,
+      );
+      const fileUri = `boundary_${width}.csv`;
+      await duck.db.registerFileBuffer(fileUri, csvBytes);
+
+      const spec = ImportSpecSchema.parse({
+        specVersion: 1,
+        id: `spec_w_${width}`,
+        sourceId: `src_w_${width}`,
+        datasetName: `wide_${width}`,
+        format: 'csv',
+        encoding: 'utf-8',
+        dialect: {
+          delimiter: ',',
+          delimiterConfidence: 'high',
+          quote: '"',
+          escape: '"',
+          hasHeader: true,
+          headerConfidence: 'high',
+          headerRowIndex: 0,
+          leadingSkipRows: 0,
+          lineEnding: 'lf',
+        },
+        headerRows: [0],
+        columns: Array.from({ length: width }, (_, i) => ({
+          sourceIndex: i,
+          originalHeader: `c${i + 1}`,
+          name: `c${i + 1}`,
+          type: 'decimal' as const,
+          decimalScale: 2,
+          parse: {
+            locale: 'en-US',
+            decimalSeparator: '.' as const,
+            thousandsSeparator: ',' as const,
+            negativeParentheses: true,
+            isPercent: false,
+          },
+          role: 'measure.additive' as const,
+          defaultAggregation: 'sum' as const,
+        })),
+        nullTokens: ['', 'NA', 'N/A', 'null', 'NULL', 'None', '-'],
+        applyNullTokens: true,
+        mergedDataPolicy: 'keep-top-left',
+        decisions: {},
+        largeFileConfirmed: true,
+        createdAt: '2026-12-24T00:00:00.000Z',
+      });
+
+      if (!spec.dialect) throw new Error('Expected csv dialect');
+      await duck.conn.query(buildCsvStageSql(fileUri, spec.dialect, spec.columns.length));
+      const compiled = compileImportProjectionSql(spec, 'csv', 'record', false);
+
+      if (width <= PROJECTION_SLICE_SIZE) {
+        expect(compiled.projectionSliceTables).toEqual([]);
+        expect(compiled.createProjectedStatements).toHaveLength(1);
+      } else {
+        expect(compiled.projectionSliceTables.length).toBe(Math.ceil(width / PROJECTION_SLICE_SIZE));
+        expect(compiled.createProjectedSql).toContain(
+          'INNER JOIN _dm_proj_1 ON _dm_proj_0._dm_row_id = _dm_proj_1._dm_row_id',
+        );
+        expect(compiled.createProjectedSql).not.toContain('POSITIONAL JOIN');
+      }
+
+      for (const stmt of compiled.createProjectedStatements) {
+        await duck.conn.query(stmt);
+      }
+      await materializeImportSidecar(duck.conn, compiled);
+
+      // Verify zero slice tables remain after projection
+      const leftoverSlices = Number(
+        (
+          await duck.conn.query(
+            "SELECT count(*)::BIGINT AS c FROM duckdb_tables() WHERE starts_with(table_name, '_dm_proj_')",
+          )
+        )
+          .toArray()[0]
+          ?.toJSON().c ?? 0,
+      );
+      expect(leftoverSlices).toBe(0);
+
+      // Verify dense 1..3 _dm_row_id and exact values across slice boundaries
+      const projected = (
+        await duck.conn.query(
+          `SELECT _dm_row_id, _dm_src_ref,
+                  CAST("c${firstIdx + 1}" AS VARCHAR) AS v_first,
+                  CAST("c${slice0EndIdx + 1}" AS VARCHAR) AS v_s0end,
+                  CAST("c${slice1StartIdx + 1}" AS VARCHAR) AS v_s1start,
+                  CAST("c${lastIdx + 1}" AS VARCHAR) AS v_last
+           FROM stg_projected ORDER BY _dm_row_id ASC`,
+        )
+      )
+        .toArray()
+        .map((r) => r.toJSON());
+
+      expect(projected).toEqual([
+        {
+          _dm_row_id: 1n,
+          _dm_src_ref: 'record:1',
+          v_first: '1234.50',
+          v_s0end: '-45.25',
+          v_s1start: '150.00',
+          v_last: '9999.75',
+        },
+        {
+          _dm_row_id: 2n,
+          _dm_src_ref: 'record:2',
+          v_first: null,
+          v_s0end: null,
+          v_s1start: null,
+          v_last: null,
+        },
+        {
+          _dm_row_id: 3n,
+          _dm_src_ref: 'record:3',
+          v_first: null,
+          v_s0end: `${(slice0EndIdx + 1) * 10}.00`,
+          v_s1start: `${(slice1StartIdx + 1) * 10}.00`,
+          v_last: null,
+        },
+      ]);
+
+      // Sidecar must contain ONLY the 4 failed conversions (preserving exact untrimmed spaces on '  12,50  ') and 0 genuine nulls ('NA', '  N/A  ')
+      const sidecar = (
+        await duck.conn.query(
+          'SELECT _dm_row_id, column_name, raw_value FROM stg_sidecar ORDER BY _dm_row_id ASC, column_name ASC',
+        )
+      )
+        .toArray()
+        .map((r) => r.toJSON());
+
+      expect(sidecar).toEqual(
+        [
+          { _dm_row_id: 2n, column_name: `c${firstIdx + 1}`, raw_value: '  12,50  ' },
+          { _dm_row_id: 2n, column_name: `c${slice0EndIdx + 1}`, raw_value: 'inf' },
+          { _dm_row_id: 2n, column_name: `c${lastIdx + 1}`, raw_value: '1_000' },
+          { _dm_row_id: 3n, column_name: `c${lastIdx + 1}`, raw_value: 'NaN' },
+        ].sort((a, b) => Number(a._dm_row_id - b._dm_row_id) || a.column_name.localeCompare(b.column_name)),
+      );
+
+      await duck.conn.query(
+        'DROP TABLE IF EXISTS stg_raw; DROP TABLE IF EXISTS stg_projected; DROP TABLE IF EXISTS stg_sidecar; DROP TABLE IF EXISTS stg_rejects; DROP TABLE IF EXISTS stg_reject_scans;',
+      );
+      await duck.db.dropFile(fileUri);
+    }
+  }, 60_000);
+
+  it('captures both short and extra-column ragged rows with mixed line endings and cleans up stg_reject_scans + temp homeDir', async () => {
+    const rawMixedRagged = new TextEncoder().encode(
+      'id,label,qty\r\n' +
+        '1,"multi\r\nline",10\n' +
+        '2,SHORT_ROW\r\n' +
+        '3,bad_qty_row,not_int\r' +
+        '4,EXTRA_ROW,40,SURPLUS\n' +
+        '5,tail,50\r\n',
+    );
+    const normalized = normalizeMixedCsvLineEndingsBytes(rawMixedRagged, {
+      delimiter: ',',
+      quote: '"',
+      escape: '"',
+    });
+
+    // Run twice back-to-back on the same connection to prove `stg_reject_scans` never collides
+    for (let pass = 0; pass < 2; pass++) {
+      await duck.db.registerFileBuffer('mixed_ragged.csv', new Uint8Array(normalized));
+      const spec = ImportSpecSchema.parse({
+        specVersion: 1,
+        id: 'spec_mr',
+        sourceId: 'src_mr',
+        datasetName: 'mixed_ragged',
+        format: 'csv',
+        encoding: 'utf-8',
+        dialect: {
+          delimiter: ',',
+          delimiterConfidence: 'high',
+          quote: '"',
+          escape: '"',
+          hasHeader: true,
+          headerConfidence: 'high',
+          headerRowIndex: 0,
+          leadingSkipRows: 0,
+          lineEnding: 'mixed',
+        },
+        headerRows: [0],
+        columns: [
+          {
+            sourceIndex: 0,
+            originalHeader: 'id',
+            name: 'id',
+            type: 'integer',
+            parse: {
+              locale: 'en-US',
+              decimalSeparator: '.',
+              thousandsSeparator: ',',
+              negativeParentheses: false,
+              isPercent: false,
+            },
+            role: 'identifier',
+            defaultAggregation: 'none',
+          },
+          {
+            sourceIndex: 1,
+            originalHeader: 'label',
+            name: 'label',
+            type: 'text',
+            parse: {
+              locale: 'en-US',
+              decimalSeparator: '.',
+              thousandsSeparator: ',',
+              negativeParentheses: false,
+              isPercent: false,
+            },
+            role: 'text',
+            defaultAggregation: 'none',
+          },
+          {
+            sourceIndex: 2,
+            originalHeader: 'qty',
+            name: 'qty',
+            type: 'integer',
+            parse: {
+              locale: 'en-US',
+              decimalSeparator: '.',
+              thousandsSeparator: ',',
+              negativeParentheses: false,
+              isPercent: false,
+            },
+            role: 'measure.additive',
+            defaultAggregation: 'sum',
+          },
+        ],
+        nullTokens: [''],
+        applyNullTokens: true,
+        mergedDataPolicy: 'keep-top-left',
+        decisions: {},
+        largeFileConfirmed: true,
+        createdAt: '2026-12-24T00:00:00.000Z',
+      });
+
+      if (!spec.dialect) throw new Error('Expected csv dialect');
+      await duck.conn.query(buildCsvStageSql('mixed_ragged.csv', spec.dialect, spec.columns.length));
+      const compiled = compileImportProjectionSql(spec, 'csv', 'record', true);
+      for (const stmt of compiled.createProjectedStatements) await duck.conn.query(stmt);
+      await materializeImportSidecar(duck.conn, compiled);
+
+      const rows = (await duck.conn.query('SELECT id, label, qty FROM stg_projected ORDER BY _dm_row_id'))
+        .toArray()
+        .map((r) => r.toJSON());
+      expect(rows).toEqual([
+        { id: 1n, label: 'multi\r\nline', qty: 10n },
+        { id: 3n, label: 'bad_qty_row', qty: null },
+        { id: 5n, label: 'tail', qty: 50n },
+      ]);
+
+      const rejects = (
+        await duck.conn.query(
+          "SELECT _dm_src_ref, raw_value FROM stg_sidecar WHERE column_name = '_row' ORDER BY _dm_src_ref",
+        )
+      )
+        .toArray()
+        .map((r) => r.toJSON());
+      expect(rejects).toEqual([
+        { _dm_src_ref: 'line:3', raw_value: '2,SHORT_ROW' },
+        { _dm_src_ref: 'line:5', raw_value: '4,EXTRA_ROW,40,SURPLUS' },
+      ]);
+
+      const castFails = (
+        await duck.conn.query("SELECT column_name, raw_value FROM stg_sidecar WHERE column_name != '_row'")
+      )
+        .toArray()
+        .map((r) => r.toJSON());
+      expect(castFails).toEqual([{ column_name: 'qty', raw_value: 'not_int' }]);
+
+      await duck.conn.query(
+        'DROP TABLE IF EXISTS stg_raw; DROP TABLE IF EXISTS stg_projected; DROP TABLE IF EXISTS stg_sidecar; DROP TABLE IF EXISTS stg_rejects; DROP TABLE IF EXISTS stg_reject_scans;',
+      );
+      await duck.db.dropFile('mixed_ragged.csv');
+    }
+
+    // Also verify isolated NodeDuckDbHandle deletes its temporary homeDir on close()
+    const tempDuck = await createNodeDuckDb(false);
+    const tempHome = tempDuck.homeDir;
+    expect(existsSync(tempHome)).toBe(true);
+    await tempDuck.close();
+    expect(existsSync(tempHome)).toBe(false);
+
+    // Condition 6: Even if worker thread termination throws, server and temp directory cleanup must still complete
+    const faultHome = resolve(process.cwd(), `.cache/fault-home-${process.pid}-${Date.now()}`);
+    mkdirSync(faultHome, { recursive: true });
+    writeFileSync(resolve(faultHome, 'marker.txt'), 'temp');
+    const faultServer = createServer((_, res) => res.end('ok'));
+    await new Promise<void>((r) => faultServer.listen(0, '127.0.0.1', () => r()));
+    expect(faultServer.listening).toBe(true);
+
+    await expect(
+      cleanupNodeDuckResources({
+        terminateThread: async () => {
+          throw new Error('Simulated worker termination failure');
+        },
+        server: faultServer,
+        duckdbHome: faultHome,
+      }),
+    ).rejects.toThrow('Simulated worker termination failure');
+
+    expect(faultServer.listening).toBe(false);
+    expect(existsSync(faultHome)).toBe(false);
+  }, 30_000);
 });

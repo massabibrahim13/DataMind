@@ -1,0 +1,12 @@
+{
+  "fixture": "excel/poi_TwoSheetsOneHidden.xls",
+  "group": "excel_poi",
+  "outcome": "import_ok",
+  "expectedFormat": "xls",
+  "overrides": {
+    "hasHeader": false
+  },
+  "expectedRowCount": 1,
+  "expectedColumnCount": 1,
+  "notes": "Apache POI TwoSheetsOneHidden.xls (Apache-2.0): BIFF8 hidden sheet flag detected cleanly."
+}

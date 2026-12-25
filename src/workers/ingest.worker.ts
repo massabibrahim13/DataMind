@@ -5,7 +5,7 @@ import * as Comlink from 'comlink';
 import { createSHA256 } from 'hash-wasm';
 import { buildExcelRawArrowIpc } from '../engine/ingest/arrow-ipc';
 import { type DetectOverrides, detectAndProposeImport } from '../engine/ingest/detect';
-import { transcodeFileToUtf8Stream } from '../engine/ingest/encoding';
+import { normalizeMixedCsvLineEndingsStream, transcodeFileToUtf8Stream } from '../engine/ingest/encoding';
 import {
   createQuotaExceededError,
   IngestError,
@@ -53,6 +53,10 @@ export interface PrepareCsvUtf8Request {
   readonly sourceOpfsSegments: readonly string[];
   readonly encoding: TextEncoding;
   readonly targetTmpSegments: readonly string[];
+  readonly lineEnding?: 'lf' | 'crlf' | 'cr' | 'mixed';
+  readonly delimiter?: string;
+  readonly quote?: string;
+  readonly escape?: string;
 }
 
 export interface PrepareCsvUtf8Result {
@@ -365,7 +369,8 @@ const workerApi = {
       const head = new Uint8Array(await file.slice(0, Math.min(file.size, 3)).arrayBuffer());
       const hasUtf8Bom = head.length >= 3 && head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf;
 
-      if (req.encoding === 'utf-8' && !hasUtf8Bom) {
+      const needsMixedEolNorm = req.lineEnding === 'mixed';
+      if (req.encoding === 'utf-8' && !hasUtf8Bom && !needsMixedEolNorm) {
         return {
           ok: true,
           data: {
@@ -376,8 +381,15 @@ const workerApi = {
         };
       }
 
-      const stream = await transcodeFileToUtf8Stream(file, req.encoding);
-      await writeBytesToOpfs(root, req.targetTmpSegments, stream);
+      const utf8Stream = await transcodeFileToUtf8Stream(file, req.encoding);
+      const outStream = needsMixedEolNorm
+        ? normalizeMixedCsvLineEndingsStream(utf8Stream, {
+            delimiter: req.delimiter,
+            quote: req.quote,
+            escape: req.escape,
+          })
+        : utf8Stream;
+      await writeBytesToOpfs(root, req.targetTmpSegments, outStream);
       return {
         ok: true,
         data: {
@@ -426,7 +438,7 @@ const workerApi = {
       }
 
       const extraction = extractExcelRegion(wb, xlsx, targetSheet, region, {
-        ...(req.spec.headerRows.length > 0 ? { headerRows: req.spec.headerRows } : {}),
+        headerRows: req.spec.headerRows,
         mergedDataPolicy: req.spec.mergedDataPolicy,
         decisions: req.spec.decisions,
         sampleLimit: 50,

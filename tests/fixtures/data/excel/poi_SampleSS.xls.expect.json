@@ -1,0 +1,23 @@
+{
+  "fixture": "excel/poi_SampleSS.xls",
+  "group": "excel_poi",
+  "outcome": "import_ok",
+  "expectedFormat": "xls",
+  "overrides": {
+    "sheet": "Sheet Number 2"
+  },
+  "resolvedDecisions": {
+    "sheet_selection": "Sheet Number 2"
+  },
+  "expectedRowCount": 1,
+  "expectedColumnCount": 4,
+  "sqlChecks": [
+    {
+      "sql": "SELECT \"cb=sum\"::BIGINT AS s FROM stg_projected",
+      "expectedFirstRow": {
+        "s": 13
+      }
+    }
+  ],
+  "notes": "Apache POI SampleSS.xls (Apache-2.0): Excel-authored BIFF8 .xls with cached formula sum (cb=sum -> 13)."
+}

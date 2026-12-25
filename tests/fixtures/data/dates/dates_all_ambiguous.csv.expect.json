@@ -1,0 +1,20 @@
+{
+  "fixture": "dates/dates_all_ambiguous.csv",
+  "group": "dates",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedDecisions": ["date_order:order_date"],
+  "resolvedDecisions": {
+    "date_order:order_date": "%d/%m/%Y"
+  },
+  "expectedRowCount": 3,
+  "expectedColumnCount": 2,
+  "sqlChecks": [
+    {
+      "sql": "SELECT order_date::VARCHAR AS dt FROM stg_projected ORDER BY id LIMIT 1",
+      "expectedFirstRow": {
+        "dt": "2024-04-03"
+      }
+    }
+  ]
+}

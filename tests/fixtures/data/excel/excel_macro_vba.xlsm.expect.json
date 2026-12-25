@@ -1,0 +1,9 @@
+{
+  "fixture": "excel/excel_macro_vba.xlsm",
+  "group": "excel",
+  "outcome": "import_ok",
+  "expectedFormat": "xlsm",
+  "expectedWarnings": ["MACROS_IGNORED"],
+  "expectedRowCount": 2,
+  "expectedColumnCount": 3
+}

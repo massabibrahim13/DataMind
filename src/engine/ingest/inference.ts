@@ -166,6 +166,8 @@ interface DateStats {
   readonly isoTimestampCount: number;
   readonly slash4Count: number;
   readonly slash2Count: number;
+  readonly slashSepSlashCount: number;
+  readonly slashSepDashCount: number;
   readonly slashFirstMax: number;
   readonly slashSecondMax: number;
   readonly mixedFormats: boolean;
@@ -177,6 +179,8 @@ function analyzeDates(values: readonly string[]): DateStats {
   let isoTimestampCount = 0;
   let slash4Count = 0;
   let slash2Count = 0;
+  let slashSepSlashCount = 0;
+  let slashSepDashCount = 0;
   let slashFirstMax = 0;
   let slashSecondMax = 0;
 
@@ -194,25 +198,31 @@ function analyzeDates(values: readonly string[]): DateStats {
       isoTimestampCount += 1;
       continue;
     }
-    const m4 = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(s);
+    const m4 = /^(\d{1,2})([/-])(\d{1,2})[/-](\d{4})$/.exec(s);
     if (m4) {
       const a = Number(m4[1]);
-      const b = Number(m4[2]);
+      const sepChar = m4[2];
+      const b = Number(m4[3]);
       if (a >= 1 && a <= 31 && b >= 1 && b <= 31 && (a <= 12 || b <= 12)) {
         matched += 1;
         slash4Count += 1;
+        if (sepChar === '/') slashSepSlashCount += 1;
+        else slashSepDashCount += 1;
         slashFirstMax = Math.max(slashFirstMax, a);
         slashSecondMax = Math.max(slashSecondMax, b);
       }
       continue;
     }
-    const m2 = /^(\d{1,2})[/-](\d{1,2})[/-](\d{2})$/.exec(s);
+    const m2 = /^(\d{1,2})([/-])(\d{1,2})[/-](\d{2})$/.exec(s);
     if (m2) {
       const a = Number(m2[1]);
-      const b = Number(m2[2]);
+      const sepChar = m2[2];
+      const b = Number(m2[3]);
       if (a >= 1 && a <= 31 && b >= 1 && b <= 31 && (a <= 12 || b <= 12)) {
         matched += 1;
         slash2Count += 1;
+        if (sepChar === '/') slashSepSlashCount += 1;
+        else slashSepDashCount += 1;
         slashFirstMax = Math.max(slashFirstMax, a);
         slashSecondMax = Math.max(slashSecondMax, b);
       }
@@ -227,6 +237,8 @@ function analyzeDates(values: readonly string[]): DateStats {
     isoTimestampCount,
     slash4Count,
     slash2Count,
+    slashSepSlashCount,
+    slashSepDashCount,
     slashFirstMax,
     slashSecondMax,
     mixedFormats: formatGroups > 1,
@@ -335,7 +347,7 @@ export function inferImportColumns(
             parse.dateFormat = '%Y-%m-%d';
           } else if (dateStats.slash4Count > 0 || dateStats.slash2Count > 0) {
             const yearToken = dateStats.slash2Count > 0 && dateStats.slash4Count === 0 ? '%y' : '%Y';
-            const sep = nonNullValues.some((v) => v.includes('-')) ? '-' : '/';
+            const sep = dateStats.slashSepSlashCount >= dateStats.slashSepDashCount ? '/' : '-';
             const decisionId = `date_order:${name}`;
             const chosen = decisions[decisionId];
 

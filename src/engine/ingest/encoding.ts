@@ -132,33 +132,208 @@ export async function transcodeFileToUtf8Stream(
 
   return new ReadableStream<Uint8Array<ArrayBuffer>>({
     async pull(controller) {
-      if (signal?.aborted) {
-        await reader.cancel().catch(() => undefined);
-        controller.error(new DOMException('Aborted', 'AbortError'));
-        return;
-      }
-      const { done, value } = await reader.read();
-      if (done) {
-        if (decoder) {
-          const tail = decoder.decode();
-          if (tail.length > 0) controller.enqueue(encoder.encode(tail) as Uint8Array<ArrayBuffer>);
+      for (;;) {
+        if (signal?.aborted) {
+          await reader.cancel().catch(() => undefined);
+          controller.error(new DOMException('Aborted', 'AbortError'));
+          return;
         }
-        controller.close();
-        return;
+        const { done, value } = await reader.read();
+        if (done) {
+          if (decoder) {
+            const tail = decoder.decode();
+            if (tail.length > 0) controller.enqueue(encoder.encode(tail) as Uint8Array<ArrayBuffer>);
+          }
+          controller.close();
+          return;
+        }
+        let slice = value;
+        if (firstChunk) {
+          firstChunk = false;
+          const bomSkip = stripBomOffset(slice, encoding);
+          if (bomSkip > 0) slice = slice.subarray(bomSkip);
+        }
+        if (encoding === 'iso-8859-1') {
+          let str = '';
+          for (let i = 0; i < slice.length; i++) str += String.fromCharCode(slice[i] ?? 0);
+          if (str.length > 0) {
+            controller.enqueue(encoder.encode(str) as Uint8Array<ArrayBuffer>);
+            return;
+          }
+        } else if (decoder) {
+          const str = decoder.decode(slice, { stream: true });
+          if (str.length > 0) {
+            controller.enqueue(encoder.encode(str) as Uint8Array<ArrayBuffer>);
+            return;
+          }
+        }
       }
-      let slice = value;
-      if (firstChunk) {
-        firstChunk = false;
-        const bomSkip = stripBomOffset(slice, encoding);
-        if (bomSkip > 0) slice = slice.subarray(bomSkip);
+    },
+    async cancel() {
+      await reader.cancel().catch(() => undefined);
+    },
+  });
+}
+
+export interface MixedEolNormalizeOptions {
+  readonly delimiter?: string | undefined;
+  readonly quote?: string | undefined;
+  readonly escape?: string | undefined;
+}
+
+/**
+ * Stateful, chunk-boundary-safe UTF-8 CSV unquoted line-ending normalizer.
+ * Converts `\r\n` and bare `\r` record terminators outside quoted fields into `\n` while
+ * preserving bytes inside quoted fields verbatim and keeping 1-to-1 physical line numbers.
+ */
+class MixedCsvEolChunkNormalizer {
+  private readonly delimByte: number;
+  private readonly quoteByte: number;
+  private readonly escapeByte: number;
+  private inQuotes = false;
+  private atFieldStart = true;
+  private pendingQuoteInQuotes = false;
+  private pendingEscapeInQuotes = false;
+  private pendingCrOutsideQuotes = false;
+
+  constructor(options?: MixedEolNormalizeOptions) {
+    const delim = options?.delimiter ?? ',';
+    const quote = options?.quote ?? '"';
+    const escapeCh = options?.escape ?? quote;
+    this.delimByte = delim.length > 0 ? delim.charCodeAt(0) & 0xff : 0x2c;
+    this.quoteByte = quote.length > 0 ? quote.charCodeAt(0) & 0xff : 0;
+    this.escapeByte = escapeCh.length > 0 ? escapeCh.charCodeAt(0) & 0xff : 0;
+  }
+
+  processChunk(chunk: Uint8Array): Uint8Array<ArrayBuffer> {
+    // At most chunk.length + 1 bytes can be emitted (if a pending closing quote is flushed before chunk[0]).
+    const out = new Uint8Array(chunk.length + 1);
+    let w = 0;
+
+    for (let i = 0; i < chunk.length; i++) {
+      const b = chunk[i] ?? 0;
+
+      if (this.pendingCrOutsideQuotes) {
+        this.pendingCrOutsideQuotes = false;
+        if (b === 0x0a) {
+          // Swallow the \n half of an unquoted \r\n (already emitted \n on \r).
+          continue;
+        }
       }
-      if (encoding === 'iso-8859-1') {
-        let str = '';
-        for (let i = 0; i < slice.length; i++) str += String.fromCharCode(slice[i] ?? 0);
-        if (str.length > 0) controller.enqueue(encoder.encode(str) as Uint8Array<ArrayBuffer>);
-      } else if (decoder) {
-        const str = decoder.decode(slice, { stream: true });
-        if (str.length > 0) controller.enqueue(encoder.encode(str) as Uint8Array<ArrayBuffer>);
+
+      if (this.pendingEscapeInQuotes) {
+        this.pendingEscapeInQuotes = false;
+        out[w++] = b;
+        continue;
+      }
+
+      if (this.pendingQuoteInQuotes) {
+        this.pendingQuoteInQuotes = false;
+        if (b === this.quoteByte) {
+          // Escaped doubled quote ("") inside quoted field.
+          out[w++] = this.quoteByte;
+          out[w++] = b;
+          continue;
+        }
+        // Previous quote closed the quoted field; emit it and fall through to handle `b` outside quotes.
+        out[w++] = this.quoteByte;
+        this.inQuotes = false;
+        this.atFieldStart = false;
+      }
+
+      if (this.inQuotes) {
+        if (this.escapeByte !== 0 && this.escapeByte !== this.quoteByte && b === this.escapeByte) {
+          out[w++] = b;
+          this.pendingEscapeInQuotes = true;
+        } else if (this.quoteByte !== 0 && b === this.quoteByte) {
+          if (this.escapeByte === this.quoteByte) {
+            this.pendingQuoteInQuotes = true;
+          } else {
+            out[w++] = b;
+            this.inQuotes = false;
+            this.atFieldStart = false;
+          }
+        } else {
+          out[w++] = b;
+        }
+        continue;
+      }
+
+      // Outside quotes
+      if (this.quoteByte !== 0 && b === this.quoteByte && this.atFieldStart) {
+        this.inQuotes = true;
+        this.atFieldStart = false;
+        out[w++] = b;
+      } else if (b === this.delimByte) {
+        this.atFieldStart = true;
+        out[w++] = b;
+      } else if (b === 0x0d) {
+        out[w++] = 0x0a;
+        this.atFieldStart = true;
+        this.pendingCrOutsideQuotes = true;
+      } else if (b === 0x0a) {
+        out[w++] = 0x0a;
+        this.atFieldStart = true;
+      } else {
+        // Keep `atFieldStart` true across leading horizontal whitespace before an opening quote.
+        const isSpace = (b === 0x20 && this.delimByte !== 0x20) || (b === 0x09 && this.delimByte !== 0x09);
+        if (!isSpace) {
+          this.atFieldStart = false;
+        }
+        out[w++] = b;
+      }
+    }
+
+    return out.slice(0, w);
+  }
+
+  flush(): Uint8Array<ArrayBuffer> {
+    if (this.pendingQuoteInQuotes) {
+      this.pendingQuoteInQuotes = false;
+      this.inQuotes = false;
+      this.atFieldStart = false;
+      return new Uint8Array([this.quoteByte]);
+    }
+    return new Uint8Array(0);
+  }
+}
+
+export function normalizeMixedCsvLineEndingsBytes(
+  utf8Bytes: Uint8Array,
+  options?: MixedEolNormalizeOptions,
+): Uint8Array<ArrayBuffer> {
+  const normalizer = new MixedCsvEolChunkNormalizer(options);
+  const body = normalizer.processChunk(utf8Bytes);
+  const tail = normalizer.flush();
+  if (tail.byteLength === 0) return body;
+  const combined = new Uint8Array(body.byteLength + tail.byteLength);
+  combined.set(body, 0);
+  combined.set(tail, body.byteLength);
+  return combined;
+}
+
+export function normalizeMixedCsvLineEndingsStream(
+  source: ReadableStream<Uint8Array<ArrayBuffer>>,
+  options?: MixedEolNormalizeOptions,
+): ReadableStream<Uint8Array<ArrayBuffer>> {
+  const normalizer = new MixedCsvEolChunkNormalizer(options);
+  const reader = source.getReader();
+
+  return new ReadableStream<Uint8Array<ArrayBuffer>>({
+    async pull(controller) {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+          const tail = normalizer.flush();
+          if (tail.byteLength > 0) controller.enqueue(tail);
+          controller.close();
+          return;
+        }
+        const processed = normalizer.processChunk(value);
+        if (processed.byteLength > 0) {
+          controller.enqueue(processed);
+          return;
+        }
       }
     },
     async cancel() {

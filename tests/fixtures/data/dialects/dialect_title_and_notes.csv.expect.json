@@ -1,0 +1,9 @@
+{
+  "fixture": "dialects/dialect_title_and_notes.csv",
+  "group": "dialects",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedRowCount": 3,
+  "expectedColumnCount": 3,
+  "expectedRejectCount": 0
+}

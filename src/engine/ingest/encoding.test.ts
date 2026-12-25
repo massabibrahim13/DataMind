@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { decodeSampleBytes, detectEncoding, transcodeFileToUtf8Stream } from './encoding';
+import {
+  decodeSampleBytes,
+  detectEncoding,
+  normalizeMixedCsvLineEndingsBytes,
+  normalizeMixedCsvLineEndingsStream,
+  transcodeFileToUtf8Stream,
+} from './encoding';
 
 describe('encoding detection and transcoding', () => {
   it('detects UTF-8 with and without BOM', () => {
@@ -68,5 +74,41 @@ describe('encoding detection and transcoding', () => {
     }
     const merged = new TextDecoder('utf-8').decode(Buffer.concat(chunks));
     expect(merged).toBe(text);
+  });
+
+  it('normalizes mixed unquoted CRLF/CR/LF terminators identically across 1-byte stream chunks while preserving quoted CRLF', async () => {
+    const raw =
+      'id,note,val\r\n' + '1,"line1\r\n""quoted""\rline3",10\n' + '2,plain_cr,20\r' + '3, "leading_space\r\nq",30\r\n';
+    const expected =
+      'id,note,val\n' + '1,"line1\r\n""quoted""\rline3",10\n' + '2,plain_cr,20\n' + '3, "leading_space\r\nq",30\n';
+
+    const enc = new TextEncoder();
+    const rawBytes = enc.encode(raw);
+    const syncOut = new TextDecoder('utf-8').decode(normalizeMixedCsvLineEndingsBytes(rawBytes));
+    expect(syncOut).toBe(expected);
+
+    // Feed 1 byte per chunk to verify every pendingCr / pendingQuote state transition across chunk boundaries
+    const oneByteStream = new ReadableStream<Uint8Array<ArrayBuffer>>({
+      start(controller) {
+        for (let i = 0; i < rawBytes.length; i++) {
+          controller.enqueue(new Uint8Array([rawBytes[i] ?? 0]));
+        }
+        controller.close();
+      },
+    });
+    const normStream = normalizeMixedCsvLineEndingsStream(oneByteStream, {
+      delimiter: ',',
+      quote: '"',
+      escape: '"',
+    });
+    const outChunks: Uint8Array[] = [];
+    const reader = normStream.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      outChunks.push(value);
+    }
+    const streamOut = new TextDecoder('utf-8').decode(Buffer.concat(outChunks));
+    expect(streamOut).toBe(expected);
   });
 });

@@ -1,0 +1,16 @@
+{
+  "fixture": "encodings/encoding_utf16le.csv",
+  "group": "encodings",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedRowCount": 2,
+  "expectedColumnCount": 3,
+  "sqlChecks": [
+    {
+      "sql": "SELECT city FROM stg_projected ORDER BY id LIMIT 1",
+      "expectedFirstRow": {
+        "city": "París"
+      }
+    }
+  ]
+}

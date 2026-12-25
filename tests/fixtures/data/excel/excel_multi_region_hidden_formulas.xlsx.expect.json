@@ -1,0 +1,9 @@
+{
+  "fixture": "excel/excel_multi_region_hidden_formulas.xlsx",
+  "group": "excel",
+  "outcome": "import_ok",
+  "expectedFormat": "xlsx",
+  "expectedWarnings": ["HIDDEN_ROWS_OR_COLS", "FORMULAS_WITHOUT_CACHE", "MULTIPLE_REGIONS_FOUND"],
+  "expectedRowCount": 2,
+  "expectedColumnCount": 3
+}

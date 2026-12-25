@@ -1,0 +1,15 @@
+{
+  "fixture": "excel/excel_multi_sheet.xlsx",
+  "group": "excel",
+  "outcome": "import_ok",
+  "expectedFormat": "xlsx",
+  "expectedDecisions": ["sheet_selection"],
+  "resolvedDecisions": {
+    "sheet_selection": "Orders"
+  },
+  "overrides": {
+    "sheet": "Orders"
+  },
+  "expectedRowCount": 2,
+  "expectedColumnCount": 2
+}

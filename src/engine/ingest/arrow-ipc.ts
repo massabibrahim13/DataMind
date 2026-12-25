@@ -63,7 +63,7 @@ export function makeUtf8Vector(values: readonly (string | null)[]): Vector<Utf8>
 }
 
 export function buildExcelRawArrowIpc(spec: ImportSpec, rows: readonly RawStagingRow[]): Uint8Array<ArrayBuffer> {
-  const fields: Field[] = [new Field('_dm_row_id', new Int32(), false), new Field('_dm_src_ref', new Utf8(), false)];
+  const fields: Field[] = [new Field('_dm_row_id', new Int32(), true), new Field('_dm_src_ref', new Utf8(), true)];
 
   const rowIds = new Int32Array(rows.length);
   const srcRefs: string[] = new Array(rows.length);
@@ -93,7 +93,7 @@ export function buildExcelRawArrowIpc(spec: ImportSpec, rows: readonly RawStagin
   }
 
   const schema = new Schema(fields);
-  const table = new Table(schema, columns);
+  const table = rows.length === 0 ? new Table(schema) : new Table(schema, columns);
   const ipc = tableToIPC(table, 'stream');
   const copy = new Uint8Array(ipc.byteLength);
   copy.set(ipc);

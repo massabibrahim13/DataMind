@@ -97,8 +97,18 @@ export function buildCanonicalRowSqlExpr(col: ChecksumColumnDef): string {
  * Each returned row string uses `chr(31)` (US) between columns; the caller separates rows with `0x1E` (RS).
  */
 export function buildCanonicalRowsSql(tableSql: string, columns: readonly ChecksumColumnDef[]): string {
+  if (columns.length === 0) {
+    return `SELECT '' AS _dm_row_str FROM ${tableSql} ORDER BY _dm_row_id ASC`;
+  }
   const fieldExprs = columns.map(buildCanonicalRowSqlExpr);
-  const rowConcat = fieldExprs.join(' || chr(31) || ');
+  // Use `concat_ws(chr(31), ...)` in bounded groups instead of N chained `||` operators so
+  // wide tables (>=500 columns) never exceed DuckDB's max_expression_depth (1000).
+  const chunks: string[] = [];
+  for (let i = 0; i < fieldExprs.length; i += 200) {
+    const group = fieldExprs.slice(i, i + 200);
+    chunks.push(`concat_ws(chr(31), ${group.join(', ')})`);
+  }
+  const rowConcat = chunks.length === 1 ? (chunks[0] ?? "''") : `concat_ws(chr(31), ${chunks.join(', ')})`;
   return `SELECT (${rowConcat}) AS _dm_row_str FROM ${tableSql} ORDER BY _dm_row_id ASC`;
 }
 

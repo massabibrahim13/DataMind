@@ -30,3 +30,11 @@ DataMind bundles or vendors the following third-party software and font componen
 - `apache-arrow` (17.0.0): Apache License 2.0.
 - `xlsx` (SheetJS Community Edition 0.20.3): Apache License 2.0.
 - `@tanstack/react-virtual` (3.15.4): MIT License.
+
+## Test Fixtures (Development Only, Not Bundled)
+
+### Apache POI Spreadsheet Test Corpus (`tests/fixtures/data/excel/poi_*`)
+- Source: Apache POI (`https://github.com/apache/poi/tree/trunk/test-data/spreadsheet`).
+- Copyright The Apache Software Foundation.
+- Licensed under the Apache License, Version 2.0 (`Apache-2.0`).
+- Used exclusively as Excel-authored `.xls`, `.xlsm`, and encrypted `.xlsx` verification fixtures; never shipped in `dist/`. See `tests/fixtures/data/README.md` for per-file SHA-256 hashes and provenance.

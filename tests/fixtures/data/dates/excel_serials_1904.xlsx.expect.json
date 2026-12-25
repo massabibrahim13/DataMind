@@ -1,0 +1,16 @@
+{
+  "fixture": "dates/excel_serials_1904.xlsx",
+  "group": "dates",
+  "outcome": "import_ok",
+  "expectedFormat": "xlsx",
+  "expectedRowCount": 2,
+  "expectedColumnCount": 2,
+  "sqlChecks": [
+    {
+      "sql": "SELECT dt::VARCHAR AS dt FROM stg_projected WHERE id = 1",
+      "expectedFirstRow": {
+        "dt": "2025-01-02"
+      }
+    }
+  ]
+}

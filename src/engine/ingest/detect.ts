@@ -174,6 +174,14 @@ async function detectTextFile(
     });
   }
 
+  if (sample.lineEnding === 'mixed') {
+    warnings.push({
+      code: 'MIXED_LINE_ENDINGS',
+      severity: 'info',
+      message: 'Mixed CRLF and LF line endings were detected and will be normalized during import.',
+    });
+  }
+
   if (detectedEnc.confidence === 'low' && !input.overrides?.encoding && !decisions.encoding) {
     needsDecision.push({
       id: 'encoding',
@@ -231,14 +239,29 @@ async function detectTextFile(
   const dataStartIndex = dialect.hasHeader ? dialect.headerRowIndex + 1 : dialect.headerRowIndex;
   const dataRows = sample.rows.slice(dataStartIndex).filter((r) => r.some((cell) => cell.trim().length > 0));
 
-  const modalCols = Math.max(rawHeaderRow.length, ...dataRows.slice(0, 50).map((r) => r.length), 1);
+  let targetColCount = rawHeaderRow.length;
+  if (!dialect.hasHeader || targetColCount === 0) {
+    const colCounts = new Map<number, number>();
+    for (const r of dataRows.slice(0, 50)) {
+      colCounts.set(r.length, (colCounts.get(r.length) ?? 0) + 1);
+    }
+    let bestCount = 0;
+    for (const [len, freq] of colCounts) {
+      if (freq > bestCount) {
+        bestCount = freq;
+        targetColCount = len;
+      }
+    }
+    if (targetColCount === 0) targetColCount = 1;
+  }
+
   const rawHeaders = dialect.hasHeader
-    ? Array.from({ length: modalCols }, (_, i) => rawHeaderRow[i] ?? '')
-    : Array.from({ length: modalCols }, (_, i) => `column_${i + 1}`);
+    ? Array.from({ length: targetColCount }, (_, i) => rawHeaderRow[i] ?? '')
+    : Array.from({ length: targetColCount }, (_, i) => `column_${i + 1}`);
 
   const previewRows = dataRows
     .slice(0, 100)
-    .map((r) => Array.from({ length: modalCols }, (_, i) => (i < r.length ? (r[i] ?? null) : null)));
+    .map((r) => Array.from({ length: targetColCount }, (_, i) => (i < r.length ? (r[i] ?? null) : null)));
 
   const consumedBytes = estimateConsumedSourceBytes(
     sampleText,
@@ -526,8 +549,13 @@ async function detectExcelFile(
     });
   }
 
-  const headerRowOptions =
-    input.overrides?.headerRowIndex !== undefined ? { headerRows: [input.overrides.headerRowIndex] } : {};
+  const wantsNoHeader = input.overrides?.hasHeader === false || decisions.header_row === 'no_header';
+  const resolvedHeaderRows: readonly number[] = wantsNoHeader
+    ? []
+    : input.overrides?.headerRowIndex !== undefined
+      ? [input.overrides.headerRowIndex]
+      : selectedRegion.headerRows;
+  const headerRowOptions = { headerRows: resolvedHeaderRows };
   const mergedPolicyOptions =
     input.overrides?.mergedDataPolicy !== undefined ? { mergedDataPolicy: input.overrides.mergedDataPolicy } : {};
 
@@ -610,7 +638,7 @@ async function detectExcelFile(
     sheet: chosenSheetName,
     region: selectedRegion,
     date1904: summary.date1904,
-    headerRows: selectedRegion.headerRows,
+    headerRows: resolvedHeaderRows,
     columns: proposedColumns,
     nullTokens: [...DEFAULT_NULL_TOKENS],
     applyNullTokens: true,

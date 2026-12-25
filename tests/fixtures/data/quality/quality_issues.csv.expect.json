@@ -1,0 +1,8 @@
+{
+  "fixture": "quality/quality_issues.csv",
+  "group": "quality",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedRowCount": 6,
+  "expectedColumnCount": 5
+}

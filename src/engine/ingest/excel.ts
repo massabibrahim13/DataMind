@@ -402,8 +402,8 @@ export function extractExcelRegion(
 
   const date1904 = Boolean(wb.Workbook?.WBProps?.date1904);
   const merges = ws['!merges'] ?? [];
-  const headerRows = options.headerRows && options.headerRows.length > 0 ? options.headerRows : region.headerRows;
-  const lastHeaderRow = Math.max(...headerRows);
+  const headerRows = options.headerRows !== undefined ? options.headerRows : region.headerRows;
+  const lastHeaderRow = headerRows.length > 0 ? Math.max(...headerRows) : region.startRow - 1;
 
   // Build combined multi-row header strings (expanding merged header cells across their span).
   const rawHeaders: string[] = [];
@@ -428,9 +428,11 @@ export function extractExcelRegion(
   const warnings: ImportWarning[] = [];
   const needsDecision: NeedsDecision[] = [];
 
-  const dataMer = merges.some(
-    (m) => m.e.r > lastHeaderRow && m.s.r <= region.endRow && m.s.c <= region.endCol && m.e.c >= region.startCol,
-  );
+  const dataMer =
+    headerRows.length > 0 &&
+    merges.some(
+      (m) => m.e.r > lastHeaderRow && m.s.r <= region.endRow && m.s.c <= region.endCol && m.e.c >= region.startCol,
+    );
   if (dataMer && !options.decisions?.[policyDecisionId] && !options.mergedDataPolicy) {
     needsDecision.push({
       id: policyDecisionId,
