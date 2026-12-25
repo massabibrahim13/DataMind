@@ -3,7 +3,9 @@
   "group": "excel",
   "outcome": "import_ok",
   "expectedFormat": "xlsx",
-  "expectedDecisions": ["merged_data_cells:Merged"],
+  "expectedDecisions": [
+    "merged_data_cells:Merged"
+  ],
   "resolvedDecisions": {
     "merged_data_cells:Merged": "repeat"
   },

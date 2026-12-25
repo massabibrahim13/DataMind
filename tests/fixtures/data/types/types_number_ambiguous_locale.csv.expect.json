@@ -3,7 +3,9 @@
   "group": "types",
   "outcome": "import_ok",
   "expectedFormat": "csv",
-  "expectedDecisions": ["number_locale:factor"],
+  "expectedDecisions": [
+    "number_locale:factor"
+  ],
   "resolvedDecisions": {
     "number_locale:factor": "us"
   },

@@ -3,7 +3,9 @@
   "group": "excel",
   "outcome": "import_ok",
   "expectedFormat": "xlsm",
-  "expectedWarnings": ["MACROS_IGNORED"],
+  "expectedWarnings": [
+    "MACROS_IGNORED"
+  ],
   "expectedRowCount": 2,
   "expectedColumnCount": 3
 }

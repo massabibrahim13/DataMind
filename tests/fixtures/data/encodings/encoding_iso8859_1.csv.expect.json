@@ -3,7 +3,9 @@
   "group": "encodings",
   "outcome": "import_ok",
   "expectedFormat": "csv",
-  "expectedDecisions": ["encoding"],
+  "expectedDecisions": [
+    "encoding"
+  ],
   "resolvedDecisions": {
     "encoding": "iso-8859-1"
   },

@@ -3,7 +3,9 @@
   "group": "types",
   "outcome": "import_ok",
   "expectedFormat": "csv",
-  "expectedWarnings": ["LEADING_ZERO_ID"],
+  "expectedWarnings": [
+    "LEADING_ZERO_ID"
+  ],
   "expectedRowCount": 3,
   "expectedColumnCount": 3,
   "sqlChecks": [

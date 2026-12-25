@@ -3,7 +3,9 @@
   "group": "malformed",
   "outcome": "import_ok",
   "expectedFormat": "csv",
-  "expectedWarnings": ["UNTERMINATED_QUOTE"],
+  "expectedWarnings": [
+    "UNTERMINATED_QUOTE"
+  ],
   "expectedRowCount": 0,
   "expectedColumnCount": 3,
   "expectedRejectCount": 1,
