@@ -1093,6 +1093,43 @@ async function generateLargeOnDemand(): Promise<void> {
   const tenMbText = 'A'.repeat(10_000_000);
   writeFileSync(longCellPath, `id,blob_text\n1,${tenMbText}\n`);
   console.log(`Generated ${longCellPath} (${(statSync(longCellPath).size / 1_000_000).toFixed(1)} MB)`);
+
+  // 4. 100,000 rows x 20 columns CSV for NFR-PERF-003 (<5s preview, <15s to v1)
+  const perfPath = join(GEN_DIR, 'bench_100k_x_20.csv');
+  const ws4 = createWriteStream(perfPath, { encoding: 'utf8' });
+  ws4.write(
+    'order_id,order_date,region,country,channel,category,sku,customer_id,segment,currency,qty,unit_price,discount_pct,tax_rate,shipping_cost,gross_rev,net_rev,cost,profit,returned\n',
+  );
+  const regions = ['North', 'South', 'East', 'West'];
+  const countries = ['US', 'DE', 'GB', 'CA', 'FR'];
+  const channels = ['Web', 'Direct', 'Partner', 'Retail'];
+  const cats = ['Hardware', 'Software', 'Services', 'Accessories'];
+  const segs = ['SMB', 'MidMarket', 'Enterprise'];
+  let pChunk: string[] = [];
+  for (let i = 0; i < 100_000; i++) {
+    const qty = (i % 12) + 1;
+    const price = 25 + (i % 175) * 1.5;
+    const gross = qty * price;
+    const disc = (i % 4) * 0.05;
+    const net = gross * (1 - disc);
+    const cost = net * 0.62;
+    const profit = net - cost;
+    const day = (i % 28) + 1;
+    const month = (i % 12) + 1;
+    const dt = `2025-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    pChunk.push(
+      `ORD-${100000 + i},${dt},${regions[i % 4]},${countries[i % 5]},${channels[i % 4]},${cats[i % 4]},SKU-${1000 + (i % 500)},CUST-${10000 + (i % 8000)},${segs[i % 3]},USD,${qty},${price.toFixed(2)},${(disc * 100).toFixed(1)}%,8.0%,${(4.5 + (i % 10)).toFixed(2)},${gross.toFixed(2)},${net.toFixed(2)},${cost.toFixed(2)},${profit.toFixed(2)},${i % 17 === 0 ? 'true' : 'false'}`,
+    );
+    if (pChunk.length === 10_000) {
+      if (!ws4.write(`${pChunk.join('\n')}\n`)) {
+        await new Promise<void>((res) => ws4.once('drain', res));
+      }
+      pChunk = [];
+    }
+  }
+  if (pChunk.length > 0) ws4.write(`${pChunk.join('\n')}\n`);
+  await new Promise<void>((res) => ws4.end(res));
+  console.log(`Generated ${perfPath} (${(statSync(perfPath).size / 1_000_000).toFixed(1)} MB)`);
 }
 
 async function main(): Promise<void> {

@@ -18,6 +18,7 @@
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "serve:dist": "node scripts/serve-dist.ts",
     "e2e": "playwright test",
+    "bench": "node scripts/bench/m1-bench.ts",
     "vendor:ext": "node scripts/vendor-duckdb-ext.ts"
   },
   "dependencies": {

@@ -9,9 +9,7 @@
   "resolvedDecisions": {
     "header_row": "no_header"
   },
-  "expectedWarnings": [
-    "MACROS_IGNORED"
-  ],
+  "expectedWarnings": ["MACROS_IGNORED"],
   "expectedRowCount": 2,
   "expectedColumnCount": 2,
   "notes": "Apache POI 61495-test.xlsm (Apache-2.0): Excel-authored OOXML .xlsm with xl/vbaProject.bin macros ignored."

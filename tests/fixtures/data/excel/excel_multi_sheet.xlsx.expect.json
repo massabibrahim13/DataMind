@@ -3,9 +3,7 @@
   "group": "excel",
   "outcome": "import_ok",
   "expectedFormat": "xlsx",
-  "expectedDecisions": [
-    "sheet_selection"
-  ],
+  "expectedDecisions": ["sheet_selection"],
   "resolvedDecisions": {
     "sheet_selection": "Orders"
   },

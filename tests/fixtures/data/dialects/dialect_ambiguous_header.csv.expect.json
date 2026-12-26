@@ -3,9 +3,7 @@
   "group": "dialects",
   "outcome": "import_ok",
   "expectedFormat": "csv",
-  "expectedDecisions": [
-    "header_row"
-  ],
+  "expectedDecisions": ["header_row"],
   "resolvedDecisions": {
     "header_row": "no_header"
   },

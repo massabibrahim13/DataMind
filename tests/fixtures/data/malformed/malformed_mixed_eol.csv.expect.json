@@ -3,9 +3,7 @@
   "group": "malformed",
   "outcome": "import_ok",
   "expectedFormat": "csv",
-  "expectedWarnings": [
-    "MIXED_LINE_ENDINGS"
-  ],
+  "expectedWarnings": ["MIXED_LINE_ENDINGS"],
   "expectedRowCount": 3,
   "expectedColumnCount": 3,
   "expectedRejectCount": 0,
