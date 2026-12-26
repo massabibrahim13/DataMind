@@ -11,7 +11,13 @@ import {
   type VersionRecord,
 } from '../storage/db';
 import { toDuckDbOpfsUri, versionParquetSegments, versionSidecarSegments } from '../storage/opfs';
-import { type IngestDuckDb, type IngestDuckDbConnection, sqlIdent, sqlStringLiteral } from './duckdb-types';
+import {
+  type IngestDuckDb,
+  type IngestDuckDbConnection,
+  runWithDuckDbLock,
+  sqlIdent,
+  sqlStringLiteral,
+} from './duckdb-types';
 
 export interface DatasetPageResult {
   readonly rows: readonly Record<string, string | null>[];
@@ -78,47 +84,50 @@ export async function queryDatasetPage(params: {
 }): Promise<DatasetPageResult> {
   const projectId = params.projectId ?? DEFAULT_PROJECT_ID;
   const pqUri = toDuckDbOpfsUri(versionParquetSegments(projectId, params.datasetId, params.version.id));
-  await params.engine.db.registerOPFSFileName?.(pqUri);
+  return runWithDuckDbLock(params.engine.db, async () => {
+    await params.engine.db.registerOPFSFileName?.(pqUri);
 
-  try {
-    const selectList = params.version.schema
-      .map((c: VersionColumnSchema) => {
-        const q = sqlIdent(c.name);
-        if (c.type === 'datetime' || c.sqlType === 'TIMESTAMP') {
-          return `strftime(${q}, '%Y-%m-%d %H:%M:%S') AS ${q}`;
-        }
-        return `CAST(${q} AS VARCHAR) AS ${q}`;
-      })
-      .join(', ');
+    try {
+      const selectList = params.version.schema
+        .map((c: VersionColumnSchema) => {
+          const q = `_dm_src.${sqlIdent(c.name)}`;
+          const outName = sqlIdent(c.name);
+          if (c.type === 'datetime' || c.sqlType === 'TIMESTAMP') {
+            return `strftime(${q}, '%Y-%m-%d %H:%M:%S') AS ${outName}`;
+          }
+          return `CAST(${q} AS VARCHAR) AS ${outName}`;
+        })
+        .join(', ');
 
-    const safeOffset = Math.max(0, Math.trunc(params.offset));
-    const safeLimit = Math.max(1, Math.min(1000, Math.trunc(params.limit)));
-    const sql = `
+      const safeOffset = Math.max(0, Math.trunc(params.offset));
+      const safeLimit = Math.max(1, Math.min(1000, Math.trunc(params.limit)));
+      const sql = `
       SELECT ${selectList}
-      FROM read_parquet(${sqlStringLiteral(pqUri)})
-      ORDER BY _dm_row_id ASC
+      FROM read_parquet(${sqlStringLiteral(pqUri)}) AS _dm_src
+      ORDER BY _dm_src._dm_row_id ASC
       LIMIT ${safeLimit} OFFSET ${safeOffset}
     `;
-    const table = await params.engine.conn.query(sql);
-    const rows = table.toArray().map((row) => {
-      const raw = row.toJSON();
-      const out: Record<string, string | null> = {};
-      for (const col of params.version.schema) {
-        const v = raw[col.name];
-        out[col.name] = v === null || v === undefined ? null : String(v);
-      }
-      return out;
-    });
+      const table = await params.engine.conn.query(sql);
+      const rows = table.toArray().map((row) => {
+        const raw = row.toJSON();
+        const out: Record<string, string | null> = {};
+        for (const col of params.version.schema) {
+          const v = raw[col.name];
+          out[col.name] = v === null || v === undefined ? null : String(v);
+        }
+        return out;
+      });
 
-    return {
-      rows,
-      totalRows: params.version.rowCount,
-      offset: safeOffset,
-      limit: safeLimit,
-    };
-  } finally {
-    await params.engine.db.dropFile?.(pqUri).catch(() => undefined);
-  }
+      return {
+        rows,
+        totalRows: params.version.rowCount,
+        offset: safeOffset,
+        limit: safeLimit,
+      };
+    } finally {
+      await params.engine.db.dropFile?.(pqUri).catch(() => undefined);
+    }
+  });
 }
 
 export async function querySidecarPage(params: {
@@ -132,36 +141,38 @@ export async function querySidecarPage(params: {
   if (!params.version.sidecarPath) return [];
   const projectId = params.projectId ?? DEFAULT_PROJECT_ID;
   const scUri = toDuckDbOpfsUri(versionSidecarSegments(projectId, params.datasetId, params.version.id));
-  await params.engine.db.registerOPFSFileName?.(scUri);
+  return runWithDuckDbLock(params.engine.db, async () => {
+    await params.engine.db.registerOPFSFileName?.(scUri);
 
-  try {
-    const safeOffset = Math.max(0, Math.trunc(params.offset));
-    const safeLimit = Math.max(1, Math.min(500, Math.trunc(params.limit)));
-    const sql = `
+    try {
+      const safeOffset = Math.max(0, Math.trunc(params.offset));
+      const safeLimit = Math.max(1, Math.min(500, Math.trunc(params.limit)));
+      const sql = `
       SELECT
-        CAST(_dm_row_id AS VARCHAR) AS _dm_row_id,
-        CAST(_dm_src_ref AS VARCHAR) AS _dm_src_ref,
-        CAST(column_name AS VARCHAR) AS column_name,
-        CAST(raw_value AS VARCHAR) AS raw_value,
-        CAST(target_type AS VARCHAR) AS target_type,
-        CAST(failure_reason AS VARCHAR) AS failure_reason
-      FROM read_parquet(${sqlStringLiteral(scUri)})
-      ORDER BY _dm_row_id ASC NULLS LAST, _dm_src_ref ASC
+        CAST(_dm_src._dm_row_id AS VARCHAR) AS _dm_row_id,
+        CAST(_dm_src._dm_src_ref AS VARCHAR) AS _dm_src_ref,
+        CAST(_dm_src.column_name AS VARCHAR) AS column_name,
+        CAST(_dm_src.raw_value AS VARCHAR) AS raw_value,
+        CAST(_dm_src.target_type AS VARCHAR) AS target_type,
+        CAST(_dm_src.failure_reason AS VARCHAR) AS failure_reason
+      FROM read_parquet(${sqlStringLiteral(scUri)}) AS _dm_src
+      ORDER BY _dm_src._dm_row_id ASC NULLS LAST, _dm_src._dm_src_ref ASC
       LIMIT ${safeLimit} OFFSET ${safeOffset}
     `;
-    const table = await params.engine.conn.query(sql);
-    return table.toArray().map((row) => {
-      const r = row.toJSON();
-      return {
-        _dm_row_id: r._dm_row_id === null || r._dm_row_id === undefined ? null : String(r._dm_row_id),
-        _dm_src_ref: String(r._dm_src_ref ?? ''),
-        column_name: String(r.column_name ?? ''),
-        raw_value: r.raw_value === null || r.raw_value === undefined ? null : String(r.raw_value),
-        target_type: String(r.target_type ?? ''),
-        failure_reason: String(r.failure_reason ?? ''),
-      };
-    });
-  } finally {
-    await params.engine.db.dropFile?.(scUri).catch(() => undefined);
-  }
+      const table = await params.engine.conn.query(sql);
+      return table.toArray().map((row) => {
+        const r = row.toJSON();
+        return {
+          _dm_row_id: r._dm_row_id === null || r._dm_row_id === undefined ? null : String(r._dm_row_id),
+          _dm_src_ref: String(r._dm_src_ref ?? ''),
+          column_name: String(r.column_name ?? ''),
+          raw_value: r.raw_value === null || r.raw_value === undefined ? null : String(r.raw_value),
+          target_type: String(r.target_type ?? ''),
+          failure_reason: String(r.failure_reason ?? ''),
+        };
+      });
+    } finally {
+      await params.engine.db.dropFile?.(scUri).catch(() => undefined);
+    }
+  });
 }

@@ -323,6 +323,7 @@ export function DatasetDetailView({ datasetId }: { readonly datasetId: string })
             version={headVersion}
             engineState={engineState}
             showProvenance={showProvenance}
+            paused={deleteOpen}
           />
         </TabsContent>
 

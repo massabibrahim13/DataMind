@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { getLoadedEngine } from '@/app/engine';
+import { runWithDuckDbLock } from '@/engine/ingest/duckdb-types';
 import { deleteDatasetWithGc } from '@/engine/storage/commit';
 import type { DatasetRecord, SourceRecord } from '@/engine/storage/db';
-import { getOpfsRoot } from '@/engine/storage/opfs';
+import { getOpfsRoot, toDuckDbOpfsUri, versionParquetSegments, versionSidecarSegments } from '@/engine/storage/opfs';
 import { formatBytes, useWorkspace } from '@/features/storage/workspace';
 import { Button } from '@/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/ui/dialog';
@@ -32,7 +34,26 @@ export function DeleteDatasetDialog({
     setError(null);
     try {
       const root = await getOpfsRoot();
-      await deleteDatasetWithGc(db, root, dataset.id);
+      const loaded = getLoadedEngine();
+      await runWithDuckDbLock(loaded?.db, async () => {
+        if (loaded?.db) {
+          const dbHandle = loaded.db as unknown as {
+            dropFile?(name: string): Promise<unknown>;
+            flushFiles?(): Promise<unknown>;
+          };
+          const versions = await db.versions.where('datasetId').equals(dataset.id).toArray();
+          for (const v of versions) {
+            await dbHandle
+              .dropFile?.(toDuckDbOpfsUri(versionParquetSegments(dataset.projectId, dataset.id, v.id)))
+              .catch(() => undefined);
+            await dbHandle
+              .dropFile?.(toDuckDbOpfsUri(versionSidecarSegments(dataset.projectId, dataset.id, v.id)))
+              .catch(() => undefined);
+          }
+          await dbHandle.flushFiles?.().catch(() => undefined);
+        }
+        await deleteDatasetWithGc(db, root, dataset.id);
+      });
       await refreshWorkspace();
       onOpenChange(false);
       onDeleted();

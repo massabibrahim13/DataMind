@@ -80,6 +80,114 @@ function estimateConsumedSourceBytes(
   return Math.min(sampleBytesLen, bomLength + TEXT_ENCODER.encode(prefix).byteLength);
 }
 
+/**
+ * Counts exact non-empty physical CSV records across the whole staged blob when a sample-based
+ * row estimate approaches or exceeds the 1M comfortable / 5M large thresholds. Prevents boundary
+ * misclassification when leading rows are slightly shorter/longer than the file average.
+ */
+async function countExactCsvDataRows(params: {
+  readonly blob: Blob;
+  readonly encoding: TextEncoding;
+  readonly bomLength: number;
+  readonly quote: string;
+  readonly escape: string;
+  readonly lineEnding: 'lf' | 'crlf' | 'cr' | 'mixed';
+  readonly headerLinesToSkip: number;
+}): Promise<number> {
+  const { blob, encoding, bomLength, quote, escape: escapeChar, lineEnding, headerLinesToSkip } = params;
+  const quoteCode = quote.length === 1 ? quote.charCodeAt(0) : -1;
+  const escapeDiffersFromQuote = escapeChar.length === 1 && escapeChar !== quote;
+  const escapeCode = escapeDiffersFromQuote ? escapeChar.charCodeAt(0) : -1;
+  const countStandaloneCr = lineEnding === 'cr';
+
+  const sliced = bomLength > 0 ? blob.slice(bomLength) : blob;
+  const reader = sliced.stream().getReader();
+
+  let records = 0;
+  let inQuotes = false;
+  let escaped = false;
+  let hasNonWs = false;
+  let pendingCr = false;
+
+  const isMultiByte = encoding === 'utf-16le' || encoding === 'utf-16be';
+  const decoder = isMultiByte ? new TextDecoder(encoding) : null;
+
+  const feedCode = (code: number): void => {
+    if (pendingCr) {
+      pendingCr = false;
+      if (code === 10) {
+        if (!inQuotes) {
+          if (hasNonWs) records += 1;
+          hasNonWs = false;
+        }
+        return;
+      }
+      if (countStandaloneCr && !inQuotes) {
+        if (hasNonWs) records += 1;
+        hasNonWs = false;
+      }
+    }
+
+    if (escaped) {
+      escaped = false;
+      hasNonWs = true;
+      return;
+    }
+    if (escapeCode !== -1 && code === escapeCode && inQuotes) {
+      escaped = true;
+      hasNonWs = true;
+      return;
+    }
+    if (quoteCode !== -1 && code === quoteCode) {
+      inQuotes = !inQuotes;
+      hasNonWs = true;
+      return;
+    }
+    if (!inQuotes) {
+      if (code === 13) {
+        pendingCr = true;
+        return;
+      }
+      if (code === 10) {
+        if (hasNonWs) records += 1;
+        hasNonWs = false;
+        return;
+      }
+    }
+    if (code !== 32 && code !== 9 && code !== 13 && code !== 10) {
+      hasNonWs = true;
+    }
+  };
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (decoder) {
+        const text = decoder.decode(value, { stream: true });
+        for (let i = 0; i < text.length; i++) {
+          feedCode(text.charCodeAt(i));
+        }
+      } else {
+        for (let i = 0; i < value.length; i++) {
+          feedCode(value[i] as number);
+        }
+      }
+    }
+    if (decoder) {
+      const tail = decoder.decode();
+      for (let i = 0; i < tail.length; i++) {
+        feedCode(tail.charCodeAt(i));
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+
+  if (hasNonWs) records += 1;
+  return Math.max(0, records - headerLinesToSkip);
+}
+
 export async function detectAndProposeImport(input: DetectFileInput): Promise<DetectFileResult> {
   const now = input.now ?? new Date().toISOString();
   const headBytes = new Uint8Array(await input.blob.slice(0, Math.min(input.byteSize, HEAD_SNIFF_BYTES)).arrayBuffer());
@@ -271,11 +379,30 @@ async function detectTextFile(
     detectedEnc.bomLength,
   );
   const totalSampleRows = Math.max(1, sample.rows.length - dataStartIndex);
-  const estimatedRowCount = Math.max(
+  let estimatedRowCount = Math.max(
     dataRows.length,
     estimateTotalCsvRows(input.byteSize, Math.max(1, consumedBytes), totalSampleRows),
   );
   const estimatedColumnCount = rawHeaders.length;
+  if (
+    input.blob.size === input.byteSize &&
+    (estimatedRowCount >= 750_000 ||
+      estimatedRowCount * estimatedColumnCount >= 45_000_000 ||
+      input.byteSize >= 50_000_000)
+  ) {
+    estimatedRowCount = Math.max(
+      dataRows.length,
+      await countExactCsvDataRows({
+        blob: input.blob,
+        encoding: activeEncoding,
+        bomLength: detectedEnc.bomLength,
+        quote: dialect.quote,
+        escape: dialect.escape,
+        lineEnding: dialect.lineEnding,
+        headerLinesToSkip: dialect.hasHeader ? dialect.headerRowIndex + 1 : 0,
+      }),
+    );
+  }
   const estimatedCells = estimatedRowCount * estimatedColumnCount;
 
   const sizeCheck = classifyCsvSize({

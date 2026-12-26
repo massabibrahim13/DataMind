@@ -14,6 +14,7 @@ interface VirtualizedDataGridProps {
   readonly version: VersionRecord;
   readonly engineState: EngineState;
   readonly showProvenance: boolean;
+  readonly paused?: boolean;
 }
 
 function isNumericCol(col: VersionColumnSchema): boolean {
@@ -21,18 +22,32 @@ function isNumericCol(col: VersionColumnSchema): boolean {
 }
 
 function colWidthPx(col: VersionColumnSchema): number {
-  if (col.name === '_dm_row_id') return 88;
+  if (col.name === '_dm_row_id') return 104;
   if (col.name === '_dm_src_ref') return 124;
   if (isNumericCol(col) || col.type === 'boolean') return 132;
   if (col.type === 'date' || col.type === 'datetime') return 168;
   return 184;
 }
 
-export function VirtualizedDataGrid({ datasetId, version, engineState, showProvenance }: VirtualizedDataGridProps) {
+export function VirtualizedDataGrid({
+  datasetId,
+  version,
+  engineState,
+  showProvenance,
+  paused = false,
+}: VirtualizedDataGridProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const mountedRef = useRef(true);
   const [pages, setPages] = useState<Map<number, readonly Record<string, string | null>[]>>(() => new Map());
   const inFlightPages = useRef<Set<number>>(new Set());
   const [queryError, setQueryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const visibleColumns = useMemo(
     () =>
@@ -55,7 +70,7 @@ export function VirtualizedDataGrid({ datasetId, version, engineState, showProve
   const loadPage = useCallback(
     async (pageIdx: number) => {
       const loaded = getLoadedEngine();
-      if (engineState.status !== 'ready' || !loaded) return;
+      if (paused || engineState.status !== 'ready' || !loaded) return;
       if (pageIdx < 0 || pageIdx * PAGE_SIZE >= version.rowCount) return;
       if (inFlightPages.current.has(pageIdx)) return;
 
@@ -71,6 +86,7 @@ export function VirtualizedDataGrid({ datasetId, version, engineState, showProve
           offset: pageIdx * PAGE_SIZE,
           limit: PAGE_SIZE,
         });
+        if (!mountedRef.current) return;
         setPages((prev) => {
           const next = new Map(prev);
           next.set(pageIdx, res.rows);
@@ -82,12 +98,13 @@ export function VirtualizedDataGrid({ datasetId, version, engineState, showProve
         });
         setQueryError(null);
       } catch (err) {
+        if (!mountedRef.current) return;
         setQueryError(err instanceof Error ? err.message : String(err));
       } finally {
         inFlightPages.current.delete(pageIdx);
       }
     },
-    [datasetId, version, engineState],
+    [datasetId, version, engineState, paused],
   );
 
   const rowVirtualizer = useVirtualizer({
@@ -100,7 +117,7 @@ export function VirtualizedDataGrid({ datasetId, version, engineState, showProve
   const virtualItems = rowVirtualizer.getVirtualItems();
 
   useEffect(() => {
-    if (engineState.status !== 'ready' || version.rowCount === 0) return;
+    if (paused || engineState.status !== 'ready' || version.rowCount === 0) return;
     if (virtualItems.length === 0) {
       if (!pages.has(0)) void loadPage(0);
       return;
@@ -112,7 +129,7 @@ export function VirtualizedDataGrid({ datasetId, version, engineState, showProve
     for (let p = firstPage; p <= lastPage; p++) {
       if (!pages.has(p)) void loadPage(p);
     }
-  }, [virtualItems, engineState.status, version.rowCount, pages, loadPage]);
+  }, [virtualItems, engineState.status, version.rowCount, pages, loadPage, paused]);
 
   if (engineState.status === 'loading') {
     return (

@@ -31,7 +31,7 @@ import {
   ROW_CHECKSUM_FORMAT,
   schemaToChecksumColumns,
 } from './checksum';
-import { type IngestDuckDb, type IngestDuckDbConnection, sqlStringLiteral } from './duckdb-types';
+import { type IngestDuckDb, type IngestDuckDbConnection, runWithDuckDbLock, sqlStringLiteral } from './duckdb-types';
 import { createQuotaExceededError, IngestError, isQuotaExceededError } from './errors';
 import { type FileFormat, type ImportSpec, ImportSpecSchema, type ImportWarning, type SizeTier } from './specs';
 import {
@@ -196,210 +196,222 @@ async function stageAndMaterializeToTmp(params: {
 
   let extraTempTables: readonly string[] = [];
 
-  try {
-    if (isExcel) {
-      const arrow = await worker.extractExcelToArrow({
-        sourceOpfsSegments: sourceSegments,
-        spec,
-      });
-      warnings.push(...arrow.warnings);
-      if (!engine.conn.insertArrowFromIPCStream) {
-        throw new Error('DuckDB connection does not support insertArrowFromIPCStream');
+  return runWithDuckDbLock(engine.db, async () => {
+    try {
+      if (isExcel) {
+        const arrow = await worker.extractExcelToArrow({
+          sourceOpfsSegments: sourceSegments,
+          spec,
+        });
+        warnings.push(...arrow.warnings);
+        if (!engine.conn.insertArrowFromIPCStream) {
+          throw new Error('DuckDB connection does not support insertArrowFromIPCStream');
+        }
+        await engine.conn.insertArrowFromIPCStream(arrow.arrowIpc, {
+          name: 'stg_raw',
+          create: true,
+        });
+      } else {
+        if (!spec.dialect) {
+          throw new IngestError({
+            code: 'CORRUPT_FILE',
+            title: 'Missing CSV delimiter configuration',
+            explanation: 'No delimited-text dialect settings were provided for this import.',
+            nextStep: 'Re-run file inspection and confirm the delimiter before importing.',
+          });
+        }
+
+        const tmpUtf8Segs = tmpFileSegments(`${tempPrefix}.utf8.csv`);
+        const prep = await worker.prepareCsvUtf8Tmp({
+          sourceOpfsSegments: sourceSegments,
+          encoding: spec.encoding ?? 'utf-8',
+          targetTmpSegments: tmpUtf8Segs,
+          lineEnding: spec.dialect.lineEnding,
+          delimiter: spec.dialect.delimiter,
+          quote: spec.dialect.quote,
+          escape: spec.dialect.escape,
+        });
+        if (prep.transcoded) cleanupSegs.push(prep.utf8Segments);
+
+        const utf8Uri = toDuckDbOpfsUri(prep.utf8Segments);
+        await engine.db.registerOPFSFileName?.(utf8Uri);
+        registeredUris.push(utf8Uri);
+
+        try {
+          const sniffRes = await engine.conn.query(buildSniffCsvSql(utf8Uri));
+          const sniffRow = sniffRes.toArray()[0]?.toJSON() as DuckDbSniffRow | undefined;
+          if (sniffRow?.Delimiter && sniffRow.Delimiter !== spec.dialect.delimiter) {
+            warnings.push({
+              code: 'DUCKDB_SNIFF_DIFF',
+              severity: 'info',
+              message: `DuckDB sniff_csv suggested delimiter ${JSON.stringify(sniffRow.Delimiter)}; imported with configured ${JSON.stringify(spec.dialect.delimiter)}.`,
+            });
+          }
+        } catch {
+          // Ignore sniff_csv heuristics failure on headerless/irregular CSVs; explicit dialect drives staging.
+        }
+
+        await engine.conn.query(buildCsvStageSql(utf8Uri, spec.dialect, spec.columns.length));
+        await engine.db.dropFile?.(utf8Uri);
+        if (prep.transcoded) {
+          await removeOpfsEntry(root, prep.utf8Segments).catch(() => undefined);
+        }
       }
-      await engine.conn.insertArrowFromIPCStream(arrow.arrowIpc, {
-        name: 'stg_raw',
-        create: true,
-      });
-    } else {
-      if (!spec.dialect) {
+
+      const rawCountRes = await engine.conn.query('SELECT count(*)::BIGINT AS c FROM stg_raw');
+      const rawCount = toBigIntCount(rawCountRes.toArray()[0]?.toJSON().c);
+      if (rawCount === 0n) {
         throw new IngestError({
-          code: 'CORRUPT_FILE',
-          title: 'Missing CSV delimiter configuration',
-          explanation: 'No delimited-text dialect settings were provided for this import.',
-          nextStep: 'Re-run file inspection and confirm the delimiter before importing.',
+          code: 'NO_DATA_FOUND',
+          title: 'No valid data rows to import',
+          explanation: 'All rows in the file were empty, skipped as headers, or rejected during CSV parsing.',
+          nextStep: 'Check the delimiter, skip-rows, and quote settings and try again.',
         });
       }
 
-      const tmpUtf8Segs = tmpFileSegments(`${tempPrefix}.utf8.csv`);
-      const prep = await worker.prepareCsvUtf8Tmp({
-        sourceOpfsSegments: sourceSegments,
-        encoding: spec.encoding ?? 'utf-8',
-        targetTmpSegments: tmpUtf8Segs,
-        lineEnding: spec.dialect.lineEnding,
-        delimiter: spec.dialect.delimiter,
-        quote: spec.dialect.quote,
-        escape: spec.dialect.escape,
-      });
-      if (prep.transcoded) cleanupSegs.push(prep.utf8Segments);
-
-      const utf8Uri = toDuckDbOpfsUri(prep.utf8Segments);
-      await engine.db.registerOPFSFileName?.(utf8Uri);
-      registeredUris.push(utf8Uri);
-
-      try {
-        const sniffRes = await engine.conn.query(buildSniffCsvSql(utf8Uri));
-        const sniffRow = sniffRes.toArray()[0]?.toJSON() as DuckDbSniffRow | undefined;
-        if (sniffRow?.Delimiter && sniffRow.Delimiter !== spec.dialect.delimiter) {
-          warnings.push({
-            code: 'DUCKDB_SNIFF_DIFF',
-            severity: 'info',
-            message: `DuckDB sniff_csv suggested delimiter ${JSON.stringify(sniffRow.Delimiter)}; imported with configured ${JSON.stringify(spec.dialect.delimiter)}.`,
-          });
-        }
-      } catch {
-        // Ignore sniff_csv heuristics failure on headerless/irregular CSVs; explicit dialect drives staging.
-      }
-
-      await engine.conn.query(buildCsvStageSql(utf8Uri, spec.dialect, spec.columns.length));
-      await engine.db.dropFile?.(utf8Uri);
-      if (prep.transcoded) {
-        await removeOpfsEntry(root, prep.utf8Segments).catch(() => undefined);
-      }
-    }
-
-    const rawCountRes = await engine.conn.query('SELECT count(*)::BIGINT AS c FROM stg_raw');
-    const rawCount = toBigIntCount(rawCountRes.toArray()[0]?.toJSON().c);
-    if (rawCount === 0n) {
-      throw new IngestError({
-        code: 'NO_DATA_FOUND',
-        title: 'No valid data rows to import',
-        explanation: 'All rows in the file were empty, skipped as headers, or rejected during CSV parsing.',
-        nextStep: 'Check the delimiter, skip-rows, and quote settings and try again.',
-      });
-    }
-
-    const rejTableRes = await engine.conn.query(
-      "SELECT count(*)::BIGINT AS c FROM duckdb_tables() WHERE table_name = 'stg_rejects'",
-    );
-    const hasRejectsTable = toBigIntCount(rejTableRes.toArray()[0]?.toJSON().c) > 0n;
-
-    const compiled = compileImportProjectionSql(
-      spec,
-      isExcel ? 'excel-arrow' : 'csv',
-      resolvedSrcRefKind,
-      hasRejectsTable,
-    );
-    extraTempTables = compiled.projectionSliceTables;
-
-    for (const stmt of compiled.createProjectedStatements) {
-      await engine.conn.query(stmt);
-    }
-    await materializeImportSidecar(engine.conn, compiled);
-
-    // Assert I2/§5.1 invariant: _dm_row_id must preserve exact staged row count and be non-null, unique, dense 1..N.
-    const rowIdRes = await engine.conn.query(compiled.rowIdCheckSql);
-    const rowIdStats = rowIdRes.toArray()[0]?.toJSON();
-    const totalRows = toBigIntCount(rowIdStats?.total_rows);
-    const distinctIds = toBigIntCount(rowIdStats?.distinct_ids);
-    const minId = toBigIntCount(rowIdStats?.min_id);
-    const maxId = toBigIntCount(rowIdStats?.max_id);
-    const nullIds = toBigIntCount(rowIdStats?.null_ids);
-
-    if (
-      totalRows !== rawCount ||
-      nullIds !== 0n ||
-      distinctIds !== totalRows ||
-      (totalRows > 0n && (minId !== 1n || maxId !== totalRows))
-    ) {
-      throw new IngestError({
-        code: 'ENGINE_FAILED',
-        title: 'Internal row identity check failed',
-        explanation: `Imported rows did not produce contiguous unique _dm_row_id values (rows=${totalRows}, distinct=${distinctIds}, range=${minId}..${maxId}).`,
-        nextStep: 'No dataset was saved. Please report this file pattern and try again.',
-      });
-    }
-
-    const failRows = (await engine.conn.query(compiled.castFailureCountsSql)).toArray().map((r) => r.toJSON());
-    let rejectCount = 0;
-    let castFailureCount = 0;
-    const castFailuresByColumn: Record<string, number> = {};
-
-    for (const row of failRows) {
-      const colName = String(row.column_name ?? '');
-      const count = Number(toBigIntCount(row.cnt));
-      if (count <= 0) continue;
-      if (colName === '_row') {
-        rejectCount += count;
-      } else {
-        castFailureCount += count;
-        castFailuresByColumn[colName] = count;
-      }
-    }
-
-    if (rejectCount > 0 || castFailureCount > 0) {
-      warnings.push({
-        code: 'IMPORT_CAST_FAILURES',
-        severity: 'warning',
-        message: `${castFailureCount} cell value(s) could not be cast and ${rejectCount} malformed row(s) were rejected; original values were saved in the failure log.`,
-      });
-    }
-
-    const tmpParquetSegs = tmpFileSegments(`${tempPrefix}.parquet`);
-    const tmpParquetUri = toDuckDbOpfsUri(tmpParquetSegs);
-    await engine.db.registerOPFSFileName?.(tmpParquetUri);
-    registeredUris.push(tmpParquetUri);
-    cleanupSegs.push(tmpParquetSegs);
-
-    await engine.conn.query(
-      `COPY stg_projected TO ${sqlStringLiteral(tmpParquetUri)} (FORMAT parquet, COMPRESSION zstd)`,
-    );
-
-    let tmpSidecarSegs: readonly string[] | undefined;
-    if (rejectCount + castFailureCount > 0) {
-      tmpSidecarSegs = tmpFileSegments(`${tempPrefix}.sidecar.parquet`);
-      const tmpSidecarUri = toDuckDbOpfsUri(tmpSidecarSegs);
-      await engine.db.registerOPFSFileName?.(tmpSidecarUri);
-      registeredUris.push(tmpSidecarUri);
-      cleanupSegs.push(tmpSidecarSegs);
-      await engine.conn.query(
-        `COPY stg_sidecar TO ${sqlStringLiteral(tmpSidecarUri)} (FORMAT parquet, COMPRESSION zstd)`,
+      const rejTableRes = await engine.conn.query(
+        "SELECT count(*)::BIGINT AS c FROM duckdb_tables() WHERE table_name = 'stg_rejects'",
       );
-      await engine.db.dropFile?.(tmpSidecarUri);
-    }
+      const hasRejectsTable = toBigIntCount(rejTableRes.toArray()[0]?.toJSON().c) > 0n;
 
-    // Compute canonical dm-rowsha256-v1 back from the written Parquet file before dropping handles.
-    const rowChecksumSha256 = await computeTableChecksum(
-      engine.conn,
-      `read_parquet(${sqlStringLiteral(tmpParquetUri)})`,
-      compiled.finalColumns,
-    );
-    await engine.db.dropFile?.(tmpParquetUri);
+      const compiled = compileImportProjectionSql(
+        spec,
+        isExcel ? 'excel-arrow' : 'csv',
+        resolvedSrcRefKind,
+        hasRejectsTable,
+      );
+      extraTempTables = compiled.projectionSliceTables;
 
-    return {
-      tmpParquetSegs,
-      ...(tmpSidecarSegs ? { tmpSidecarSegs } : {}),
-      cleanupSegs,
-      warnings,
-      finalColumns: compiled.finalColumns,
-      rowCount: Number(totalRows),
-      columnCount: compiled.finalColumns.length,
-      rejectCount,
-      castFailureCount,
-      castFailuresByColumn,
-      rowChecksumSha256,
-    };
-  } catch (error) {
-    for (const uri of registeredUris) {
-      await engine.db.dropFile?.(uri).catch(() => undefined);
+      for (const stmt of compiled.createProjectedStatements) {
+        await engine.conn.query(stmt);
+      }
+      await materializeImportSidecar(engine.conn, compiled);
+
+      // Assert I2/§5.1 invariant: _dm_row_id must preserve exact staged row count and be non-null, unique, dense 1..N.
+      const rowIdRes = await engine.conn.query(compiled.rowIdCheckSql);
+      const rowIdStats = rowIdRes.toArray()[0]?.toJSON();
+      const totalRows = toBigIntCount(rowIdStats?.total_rows);
+      const distinctIds = toBigIntCount(rowIdStats?.distinct_ids);
+      const minId = toBigIntCount(rowIdStats?.min_id);
+      const maxId = toBigIntCount(rowIdStats?.max_id);
+      const nullIds = toBigIntCount(rowIdStats?.null_ids);
+
+      if (
+        totalRows !== rawCount ||
+        nullIds !== 0n ||
+        distinctIds !== totalRows ||
+        (totalRows > 0n && (minId !== 1n || maxId !== totalRows))
+      ) {
+        throw new IngestError({
+          code: 'ENGINE_FAILED',
+          title: 'Internal row identity check failed',
+          explanation: `Imported rows did not produce contiguous unique _dm_row_id values (rows=${totalRows}, distinct=${distinctIds}, range=${minId}..${maxId}).`,
+          nextStep: 'No dataset was saved. Please report this file pattern and try again.',
+        });
+      }
+
+      const failRows = (await engine.conn.query(compiled.castFailureCountsSql)).toArray().map((r) => r.toJSON());
+      let rejectCount = 0;
+      let castFailureCount = 0;
+      const castFailuresByColumn: Record<string, number> = {};
+
+      for (const row of failRows) {
+        const colName = String(row.column_name ?? '');
+        const count = Number(toBigIntCount(row.cnt));
+        if (count <= 0) continue;
+        if (colName === '_row') {
+          rejectCount += count;
+        } else {
+          castFailureCount += count;
+          castFailuresByColumn[colName] = count;
+        }
+      }
+
+      if (rejectCount > 0 || castFailureCount > 0) {
+        warnings.push({
+          code: 'IMPORT_CAST_FAILURES',
+          severity: 'warning',
+          message: `${castFailureCount} cell value(s) could not be cast and ${rejectCount} malformed row(s) were rejected; original values were saved in the failure log.`,
+        });
+      }
+
+      // Free large all-VARCHAR staging tables before ZSTD Parquet serialization so wasm32 RAM stays bounded.
+      await engine.conn
+        .query('DROP TABLE IF EXISTS stg_raw; DROP TABLE IF EXISTS stg_rejects; DROP TABLE IF EXISTS stg_reject_scans;')
+        .catch(() => undefined);
+
+      const tmpParquetSegs = tmpFileSegments(`${tempPrefix}.parquet`);
+      const tmpParquetUri = toDuckDbOpfsUri(tmpParquetSegs);
+      await engine.db.registerOPFSFileName?.(tmpParquetUri);
+      registeredUris.push(tmpParquetUri);
+      cleanupSegs.push(tmpParquetSegs);
+
+      await engine.conn.query(
+        `COPY stg_projected TO ${sqlStringLiteral(tmpParquetUri)} (FORMAT parquet, COMPRESSION zstd)`,
+      );
+
+      let tmpSidecarSegs: readonly string[] | undefined;
+      if (rejectCount + castFailureCount > 0) {
+        tmpSidecarSegs = tmpFileSegments(`${tempPrefix}.sidecar.parquet`);
+        const tmpSidecarUri = toDuckDbOpfsUri(tmpSidecarSegs);
+        await engine.db.registerOPFSFileName?.(tmpSidecarUri);
+        registeredUris.push(tmpSidecarUri);
+        cleanupSegs.push(tmpSidecarSegs);
+        await engine.conn.query(
+          `COPY stg_sidecar TO ${sqlStringLiteral(tmpSidecarUri)} (FORMAT parquet, COMPRESSION zstd)`,
+        );
+        await engine.db.dropFile?.(tmpSidecarUri);
+      }
+
+      // Free in-memory projected/sidecar tables before streaming the written Parquet file for row checksums.
+      await engine.conn
+        .query('DROP TABLE IF EXISTS stg_projected; DROP TABLE IF EXISTS stg_sidecar;')
+        .catch(() => undefined);
+
+      // Compute canonical dm-rowsha256-v1 back from the written Parquet file before dropping handles.
+      const rowChecksumSha256 = await computeTableChecksum(
+        engine.conn,
+        `read_parquet(${sqlStringLiteral(tmpParquetUri)})`,
+        compiled.finalColumns,
+      );
+      await engine.db.dropFile?.(tmpParquetUri);
+
+      return {
+        tmpParquetSegs,
+        ...(tmpSidecarSegs ? { tmpSidecarSegs } : {}),
+        cleanupSegs,
+        warnings,
+        finalColumns: compiled.finalColumns,
+        rowCount: Number(totalRows),
+        columnCount: compiled.finalColumns.length,
+        rejectCount,
+        castFailureCount,
+        castFailuresByColumn,
+        rowChecksumSha256,
+      };
+    } catch (error) {
+      for (const uri of registeredUris) {
+        await engine.db.dropFile?.(uri).catch(() => undefined);
+      }
+      for (const segs of cleanupSegs) {
+        await removeOpfsEntry(root, segs).catch(() => undefined);
+      }
+      if (error instanceof IngestError) throw error;
+      if (isQuotaExceededError(error)) throw createQuotaExceededError(error);
+      throw new IngestError(
+        {
+          code: 'ENGINE_FAILED',
+          title: 'Import query execution failed',
+          explanation: `DuckDB could not complete importing "${spec.datasetName}": ${error instanceof Error ? error.message : String(error)}`,
+          nextStep: 'Check column types, date formats, and delimiter settings, then retry.',
+          technicalDetails: error instanceof Error ? (error.stack ?? error.message) : String(error),
+        },
+        { cause: error },
+      );
+    } finally {
+      await cleanupStagingTables(engine.conn, extraTempTables);
     }
-    for (const segs of cleanupSegs) {
-      await removeOpfsEntry(root, segs).catch(() => undefined);
-    }
-    if (error instanceof IngestError) throw error;
-    if (isQuotaExceededError(error)) throw createQuotaExceededError(error);
-    throw new IngestError(
-      {
-        code: 'ENGINE_FAILED',
-        title: 'Import query execution failed',
-        explanation: `DuckDB could not complete importing "${spec.datasetName}": ${error instanceof Error ? error.message : String(error)}`,
-        nextStep: 'Check column types, date formats, and delimiter settings, then retry.',
-        technicalDetails: error instanceof Error ? (error.stack ?? error.message) : String(error),
-      },
-      { cause: error },
-    );
-  } finally {
-    await cleanupStagingTables(engine.conn, extraTempTables);
-  }
+  });
 }
 
 export async function importFromSpec(params: ExecuteImportParams): Promise<ExecuteImportResult> {
@@ -725,15 +737,16 @@ export async function verifyVersionIntegrity(params: {
   // Touch handle first to fail explicitly if OPFS file is missing.
   await getFileHandleAt(params.root, pqSegments, false);
   const pqUri = toDuckDbOpfsUri(pqSegments);
-  await params.engine.db.registerOPFSFileName?.(pqUri);
 
-  let actualChecksum: string;
-  try {
-    const cols = schemaToChecksumColumns(version.schema);
-    actualChecksum = await computeTableChecksum(params.engine.conn, `read_parquet(${sqlStringLiteral(pqUri)})`, cols);
-  } finally {
-    await params.engine.db.dropFile?.(pqUri).catch(() => undefined);
-  }
+  const actualChecksum = await runWithDuckDbLock(params.engine.db, async () => {
+    await params.engine.db.registerOPFSFileName?.(pqUri);
+    try {
+      const cols = schemaToChecksumColumns(version.schema);
+      return await computeTableChecksum(params.engine.conn, `read_parquet(${sqlStringLiteral(pqUri)})`, cols);
+    } finally {
+      await params.engine.db.dropFile?.(pqUri).catch(() => undefined);
+    }
+  });
 
   const parquetChecksumMatched = actualChecksum === version.rowChecksum.sha256;
   const verified = parquetChecksumMatched && sourceIntact !== false;

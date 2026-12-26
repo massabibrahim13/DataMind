@@ -209,16 +209,12 @@ export function compileImportProjectionSql(
   includeRejectsTable = true,
 ): CompiledImportProjectionSql {
   const rowIdSelect =
-    sourceMode === 'csv'
-      ? 'CAST(row_number() OVER (ORDER BY _dm_file_row ASC) AS BIGINT) AS _dm_row_id'
-      : 'CAST(_dm_row_id AS BIGINT) AS _dm_row_id';
+    sourceMode === 'csv' ? 'CAST(_dm_file_row AS BIGINT) AS _dm_row_id' : 'CAST(_dm_row_id AS BIGINT) AS _dm_row_id';
 
   const srcRefSelect =
     sourceMode === 'csv'
       ? `(${sqlStringLiteral(`${srcRefKind}:`)} || CAST(_dm_file_row AS VARCHAR)) AS _dm_src_ref`
       : 'CAST(_dm_src_ref AS VARCHAR) AS _dm_src_ref';
-
-  const orderBy = sourceMode === 'csv' ? 'ORDER BY _dm_file_row ASC' : 'ORDER BY _dm_row_id ASC';
 
   const finalColumns: Array<{ name: string; duckdbType: string }> = [
     { name: '_dm_row_id', duckdbType: 'BIGINT' },
@@ -277,7 +273,6 @@ export function compileImportProjectionSql(
         SELECT
           ${innerCols.join(',\n          ')}
         FROM stg_raw
-        ${orderBy}
       ) AS _dm_tok;
     `);
   } else {
@@ -307,7 +302,6 @@ export function compileImportProjectionSql(
           SELECT
             ${innerSlice.join(',\n            ')}
           FROM stg_raw
-          ${orderBy}
         ) AS _dm_tok_${sliceIdx};
       `);
 
