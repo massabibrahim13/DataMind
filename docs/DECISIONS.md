@@ -649,6 +649,7 @@ timings, including the service worker's fetch. This verifies U2 for the engine.
 | `U5` (1M-row text-heavy CSV) | **Passed**: `text_heavy_1m.csv` (145.58 MB, ~125-char strings) preview `3,910 ms`, import `16,386 ms`, JS heap `69.7 MiB`, 0 CSP violations | `npm run bench` |
 | `csv_retail_5m` (5M × 12, 60M cells) | **Passed** after removing redundant window sort & eagerly dropping staging tables: 397.35 MB preview `12,592 ms`, import `182,950 ms`, 0 CSP violations | `npm run bench` |
 | Production `dist/` (M1 final) | `41` files, `5.60 MiB` total, largest `duckdb-ext\v1.4.3\wasm_eh\parquet.duckdb_extension.wasm` (`2.90 MiB` < `24 MiB`) | `npm run build` |
+| `U2` (Pages preview `64012caf.datamind-analytics.pages.dev`, `32407e3`) | **24 passed, 2 skipped (Chromium-only CDP/SW checks)** across Chromium (cold `9.9 s`, warm `5.1 s`) & Firefox (cold `13.8 s`, warm `5.3 s`): `_headers` CSP byte-equal, CSV/XLSX import, multi-sheet GC, synthetic samples, OPFS/IndexedDB persistence, zero CSP violations | `DM_BASE_URL=... npm run e2e` |
 
 ## 8. Unverified assumptions register
 
@@ -658,7 +659,7 @@ are moved to §7 only when measured.
 | ID | Assumption | Why it matters | Verify in |
 |---|---|---|---|
 | U1 | `*.hf.co` covers every region's Hugging Face CDN host (only `us.aws.cdn.hf.co` was observed) | Model downloads elsewhere | M6. The download error names the blocked host, so failures are visible (R18). |
-| U2 | Engine and storage behave the same on the real `pages.dev` origin (HTTPS, HTTP/2, Pages headers) as on `localhost` | Everything | **Engine measured on the Pages preview in M0 Part B** (§7). Storage (OPFS, IndexedDB): M1 |
+| U2 | Engine and storage behave the same on the real `pages.dev` origin (HTTPS, HTTP/2, Pages headers) as on `localhost` | Everything | **Measured on M0 Part B & M1 Pages preview (`64012caf.datamind-analytics.pages.dev`)** (§7): 24/24 Chromium & Firefox E2E/OPFS/CSP checks passed |
 | U3 | Firefox: OPFS, `createSyncAccessHandle`, service-worker interception of worker requests, and DuckDB load under the same CSP | Core support (NFR-COMP-001) | **Measured locally in M1 (`firefox-1586`)** (§7, FEASIBILITY §10.3); blocking CI job enabled in `.github/workflows/ci.yml` |
 | U4 | Safari/WebKit behaviour (storage eviction, OPFS, service worker) | Best-effort support | **Wired as non-blocking CI job in M1** (`.github/workflows/ci.yml`, `webkit-best-effort`); awaiting Linux WebKit CI output |
 | U5 | Large-tier limits hold for text-heavy data (long strings) | Memory crashes inside the "accepted" range | **Measured in M1 Step 6** (§7, FEASIBILITY §10.1): `145.58 MB` imported cleanly in `20.3 s` E2E (`69.7 MiB` main JS heap) |
