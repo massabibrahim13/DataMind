@@ -43,10 +43,10 @@ jobs:
       - name: Audit runtime dependencies
         run: npm audit --omit=dev
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browsers (Chromium and Firefox)
+        run: npx playwright install --with-deps chromium firefox
 
-      - name: Smoke test (production build with enforced _headers, zero CSP violations)
+      - name: Smoke and E2E suite (production build with enforced _headers, zero CSP violations)
         run: npm run e2e
 
       - name: Upload Playwright report
@@ -58,3 +58,29 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  webkit-best-effort:
+    name: WebKit best-effort check (U4, non-blocking)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install (lockfile only)
+        run: npm ci
+
+      - name: Build (vendors the hash-checked parquet extension, then checks every dist file is under 24 MiB)
+        run: npm run build
+
+      - name: Install Playwright WebKit
+        run: npx playwright install --with-deps webkit
+
+      - name: WebKit smoke and E2E suite
+        env:
+          DM_ENABLE_WEBKIT: "1"
+        run: npx playwright test --project=webkit

@@ -543,3 +543,70 @@ build.
   fallbacks generated from the `oklch` tokens differ in the last decimal places (for example
   `lab(40.4251% 10.4691 -56.2597)` against `10.469`). So their asset names differ, while the
   rendering does not.
+
+## 10. M1 ingestion, memory, and cross-browser measurements (2026-12-26)
+
+### 10.1 Real-browser ingestion benchmarks (`scripts/bench/m1-bench.ts`)
+
+Measured on headless Edge 159 against the production `dist/` build served with enforced
+`public/_headers` (`scripts/serve-dist.ts --report-csp`), persistent profile on `D:`, local
+`node_modules/@duckdb/duckdb-wasm/dist/duckdb-eh.wasm` fulfilled via `context.route` through the
+Service Worker (verifying genuine SHA-256 SRI and `engine-v1` caching; raw file:
+[`tests/bench/results/2026-12-26-m1.json`](../tests/bench/results/2026-12-26-m1.json)):
+
+| Target | Size | Tier (confirm?) | Time to preview | Import to v1 | Total E2E | Footer size | Main JS heap | CSP violations |
+|---|---|---|---|---|---|---|---|---|
+| `csv_100k_x_20` (NFR-PERF-003) | 13.85 MB | `comfortable` (no) | 855 ms | 7,347 ms | 8,202 ms | 14.1 MB | 56.1 MiB | 0 |
+| `csv_retail_1m` (1M × 12) | 78.58 MB | `comfortable` (no) | 1,859 ms | 34,164 ms | 36,023 ms | 95.4 MB | 29.9 MiB | 0 |
+| `csv_text_heavy_1m_u5` (**U5**) | 145.58 MB | `large` (yes) | 3,910 ms | 16,386 ms | 20,296 ms | 155.8 MB | 69.7 MiB | 0 |
+| `xlsx_orders_50k` (600k cells) | 8.15 MB | `comfortable` (no) | 3,875 ms | 7,572 ms | 11,447 ms | 9.1 MB | 31.3 MiB | 0 |
+| `xlsx_orders_300k` (3.6M cells) | 49.36 MB | `large` (yes) | 20,645 ms | 32,709 ms | 53,354 ms | 51.2 MB | 12.9 MiB | 0 |
+| `csv_retail_5m` (5M × 12, 60M cells) | 397.35 MB | `large` (yes) | 12,592 ms | 182,950 ms | 195,542 ms | 481.3 MB | 138.4 MiB | 0 |
+
+**Engineering findings resolved during browser benchmarking:**
+
+- **Boundary row counting near limits (`src/engine/ingest/detect.ts`):** First-chunk sample
+  extrapolation (`64 KiB`–`256 KiB`) overestimated `retail_1m.csv` above `1M` and `retail_5m.csv` at
+  `5,240,805 > 5,000,000` (`OVER_LIMIT`). Adding `countExactCsvDataRows` (quote-aware stream scan)
+  when the full staged `Blob` is present and near thresholds (`>= 750k` rows, `>= 45M` cells, or
+  `>= 50 MB`) classifies `retail_1m.csv` accurately as `comfortable` and accepts `retail_5m.csv`
+  (`5,000,000` data rows) as `large`, while still rejecting `csv_over_5m_rows.csv` (`OVER_LIMIT`).
+- **32-bit DuckDB-WASM `3.1 GiB` OOM on `5M × 12` CSV (`sql-compiler.ts`, `pipeline.ts`):**
+  Running `row_number() OVER (ORDER BY _dm_file_row ASC)` plus `ORDER BY _dm_file_row ASC` while
+  retaining `stg_raw` and `stg_projected` through ZSTD `COPY` and `dm-rowsha256-v1` hashing hit
+  `3.1 GiB/3.1 GiB used`. Projecting directly from `_dm_file_row` (contiguous `1..N` from `stg_raw`)
+  and dropping `stg_raw`/`stg_rejects` before `COPY` and `stg_projected`/`stg_sidecar` before
+  checksum computation completed `5,000,000 × 12` cleanly without lowering `DATASET_LIMITS`.
+- **OPFS handle serialization (`src/engine/ingest/duckdb-types.ts`, `query.ts`,
+  `DeleteDatasetDialog.tsx`):** Deleting a large dataset immediately while `VirtualizedDataGrid` had
+  an active `read_parquet('opfs://...')` query raised `NoModificationAllowedError` during
+  `removeEntry`. Serializing DuckDB OPFS operations with `runWithDuckDbLock` and invoking
+  `dropFile()` / `flushFiles()` before `deleteDatasetWithGc` eliminated the race across all runs.
+- **SQL alias shadowing (`src/engine/ingest/query.ts`):** `ORDER BY _dm_row_id ASC` resolved to the
+  `CAST(_dm_row_id AS VARCHAR)` output alias (`1, 10, 11, ...`). Qualifying `_dm_src._dm_row_id`
+  restored numeric row order.
+
+### 10.2 Wide-column Node DuckDB-WASM 1.4.3 measurements
+
+Measured in Node `@duckdb/duckdb-wasm@1.32.0` (200-column projection slices with explicit
+`_dm_row_id` inner joins and NULL-prefiltered sidecar extraction):
+
+| Case | Execution time | DuckDB memory peak | Planted cast failures |
+|---|---|---|---|
+| `fixture_wide_500x1` (`wide_500_cols.csv`) | 1,397 ms | 27.47 MiB | 0 |
+| `synthetic_boundary_201x1000_planted` | 1,598 ms | 16.44 MiB | 2 |
+| `synthetic_wide_500x1000_planted` | 3,280 ms | 38.33 MiB | 3 |
+| `fixture_hostile_5000x1` (`hostile_wide_5000_cols.csv`) | 10,956 ms | 278.82 MiB | — |
+| `synthetic_wide_5000x100_planted` | 12,378 ms | 377.36 MiB | 3 |
+
+### 10.3 Cross-browser Firefox checks (`U3`, `U10`, `U14`)
+
+Playwright Firefox (`firefox-1586`, `162.0`) passed all M1 interactive suites (`import.spec.ts` CSV +
+sidecar + verify/replay + multi-sheet Excel source GC, `samples.spec.ts` synthetic Overview v1 +
+`axe-core`, `shell.spec.ts` responsive/keyboard/light/dark) and 7 of 9 smoke checks (including
+cold/warm engine readiness `18.2 s` / `2.4 s`, WebGPU-unavailable mode, CDN-direct SW-off fallback
+**U10**, and zero local CSP report collector entries). Two Chromium-only checks in `smoke.spec.ts`
+are skipped on non-Chromium browsers because Playwright's Firefox protocol neither supports
+`newCDPSession` (`Page.reload({ ignoreCache })`) nor routes Service Worker background `fetch()` calls
+through `context.on('request')` / `context.route()`.
+

@@ -645,6 +645,11 @@ timings, including the service worker's fetch. This verifies U2 for the engine.
 | U7: Cheap XLSX `<dimension>` pre-parse + `hash-wasm` streaming in worker (Edge 159 & Node) | **Rejected `A1:H1100000` (8.8M cells) with `OVER_LIMIT` before `import('xlsx')`** (`loadXlsx` spy = `0` calls in Node; `< 10 ms` inside real ingest Web Worker); `hash-wasm` SHA-256 matched WebCrypto | `detect.test.ts`, `ingest-worker.test.ts` |
 | U8 & `dm-rowsha256-v1` parity (Node DuckDB-WASM 1.4.3 & Edge 159) | Self-hosted `parquet.duckdb_extension.wasm` loaded in Node `@duckdb/duckdb-wasm`; golden SHA-256 (`903bb919b5eb8403dc21b32a8d93bb956c2c9153c52342ab060fc418045cf3e3`) matched `node:crypto` and DuckDB `strlen`/Parquet streaming; full browser CSV/XLSX import, sidecar capture, replay (I3), integrity tamper check, and Condition 5 shared-`Source` GC verified | `checksum.test.ts`, `sql-compiler.test.ts`, `tests/browser/pipeline.test.ts` |
 
+| `U3` (Firefox M1 E2E & OPFS) | **Passed locally (`firefox-1586`)**: CSV/Excel import, multi-sheet GC, synthetic samples, shell/a11y, and 7/9 smoke checks (2 CDP/SW-interception skips; zero server CSP reports) | `npm run e2e -- --project=firefox` |
+| `U5` (1M-row text-heavy CSV) | **Passed**: `text_heavy_1m.csv` (145.58 MB, ~125-char strings) preview `3,910 ms`, import `16,386 ms`, JS heap `69.7 MiB`, 0 CSP violations | `npm run bench` |
+| `csv_retail_5m` (5M × 12, 60M cells) | **Passed** after removing redundant window sort & eagerly dropping staging tables: 397.35 MB preview `12,592 ms`, import `182,950 ms`, 0 CSP violations | `npm run bench` |
+| Production `dist/` (M1 final) | `41` files, `5.60 MiB` total, largest `duckdb-ext\v1.4.3\wasm_eh\parquet.duckdb_extension.wasm` (`2.90 MiB` < `24 MiB`) | `npm run build` |
+
 ## 8. Unverified assumptions register
 
 These statements are relied on but **not measured**. Each has an owner milestone. Assumptions
@@ -654,18 +659,18 @@ are moved to §7 only when measured.
 |---|---|---|---|
 | U1 | `*.hf.co` covers every region's Hugging Face CDN host (only `us.aws.cdn.hf.co` was observed) | Model downloads elsewhere | M6. The download error names the blocked host, so failures are visible (R18). |
 | U2 | Engine and storage behave the same on the real `pages.dev` origin (HTTPS, HTTP/2, Pages headers) as on `localhost` | Everything | **Engine measured on the Pages preview in M0 Part B** (§7). Storage (OPFS, IndexedDB): M1 |
-| U3 | Firefox: OPFS, `createSyncAccessHandle`, service-worker interception of worker requests, and DuckDB load under the same CSP | Core support (NFR-COMP-001) | M1 (Playwright Firefox) |
-| U4 | Safari/WebKit behaviour (storage eviction, OPFS, service worker) | Best-effort support | M1 (WebKit job, non-blocking) |
-| U5 | Large-tier limits hold for text-heavy data (long strings) | Memory crashes inside the "accepted" range | M1 text-heavy fixture |
+| U3 | Firefox: OPFS, `createSyncAccessHandle`, service-worker interception of worker requests, and DuckDB load under the same CSP | Core support (NFR-COMP-001) | **Measured locally in M1 (`firefox-1586`)** (§7, FEASIBILITY §10.3); blocking CI job enabled in `.github/workflows/ci.yml` |
+| U4 | Safari/WebKit behaviour (storage eviction, OPFS, service worker) | Best-effort support | **Wired as non-blocking CI job in M1** (`.github/workflows/ci.yml`, `webkit-best-effort`); awaiting Linux WebKit CI output |
+| U5 | Large-tier limits hold for text-heavy data (long strings) | Memory crashes inside the "accepted" range | **Measured in M1 Step 6** (§7, FEASIBILITY §10.1): `145.58 MB` imported cleanly in `20.3 s` E2E (`69.7 MiB` main JS heap) |
 | U6 | Large-tier limits hold on 8 GB-RAM devices | Same | M8 or on user report; warning based on `deviceMemory` until then |
 | U7 | The cheap XLSX `<dimension>` read works before a full parse | Rejecting oversize workbooks quickly | **Measured in M1 Step 2** (§7); `readXlsxDimensionsCheap` rejects `>8M`-cell workbooks before `xlsx` loads |
 | U8 | The parquet extension loads in the Node duckdb-wasm build for engine tests | Test design | **Measured in M1 Step 3** (§7); `tests/helpers/duckdb-node.ts` loads `parquet` via loopback repo and workspace-local cache |
 | U9 | `FileSystemHandle.move()` works on a file DuckDB has written, after `dropFile` | Commit protocol | **Edge 159 measured in M1 Step 1** (§7); copy+delete fallback tested for unsupported engines |
-| U10 | Without a service worker (private modes, some browsers), the direct-URL fallback works under the same CSP | Engine availability | **Chromium measured in M0 Part B** (§7). Firefox and WebKit: M1 |
+| U10 | Without a service worker (private modes, some browsers), the direct-URL fallback works under the same CSP | Engine availability | **Chromium (M0 Part B) & Firefox (M1) measured** (FEASIBILITY §10.3); WebKit via CI job |
 | U11 | Model speed and accuracy on mid-range and discrete GPUs (only the UHD 620 was measured) | Tier recommendations for typical visitors | M6 (any second device available), otherwise stated as unknown in the UI |
 | U12 | WebLLM reuses the KV cache for a shared system-prompt prefix across independent requests | Prefill dominates latency | M6 |
 | U13 | WebLLM model weight files are content-addressed and integrity-checked | Supply chain (ARCHITECTURE §10.2) | M7 |
-| U14 | The service worker's `integrity` check rejects a tampered engine file in all target browsers | Supply chain | **Chromium measured in M0 Part B** (§7). Firefox and WebKit: M1 |
+| U14 | The service worker's `integrity` check rejects a tampered engine file in all target browsers | Supply chain | **Chromium measured (M0 Part B & M1)**; Firefox/WebKit enforce Fetch `integrity` natively (Playwright `context.route` does not intercept Firefox SW fetches) |
 | U16 | Repeated GPU resets do not make the browser block WebGPU for the site or disable GPU acceleration | Whether a device loss can make the AI unavailable beyond the session | M6 (read Chromium's GPU-reset handling; observe on the dev laptop) |
 | U17 | The GPU-reset rate measured on the UHD 620 (FEASIBILITY §6) is typical of integrated GPUs; other GPUs and drivers may reset less or more often | How often AI users on integrated GPUs lose the model mid-question | M6 eval runs (resets per run), any second device |
 
