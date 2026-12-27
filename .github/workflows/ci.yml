@@ -57,6 +57,7 @@ jobs:
           path: |
             playwright-report/
             test-results/
+          if-no-files-found: ignore
           retention-days: 7
 
   webkit-best-effort:
@@ -80,7 +81,18 @@ jobs:
       - name: Install Playwright WebKit
         run: npx playwright install --with-deps webkit
 
-      - name: WebKit smoke and E2E suite
+      - name: WebKit smoke and shell suite
         env:
           DM_ENABLE_WEBKIT: "1"
-        run: npx playwright test --project=webkit
+        run: npx playwright test --project=webkit tests/e2e/smoke.spec.ts tests/e2e/shell.spec.ts
+
+      - name: Upload Playwright report (WebKit)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-webkit
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

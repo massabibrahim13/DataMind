@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome ci .",
     "format": "biome check --write .",
+    "pretest": "node scripts/vendor-duckdb-ext.ts",
     "test": "vitest run",
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "serve:dist": "node scripts/serve-dist.ts",

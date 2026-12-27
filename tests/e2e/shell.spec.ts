@@ -17,6 +17,7 @@ test('responsive shell, sidebar collapse, mobile drawer, keyboard focus and Over
   page,
   context,
   baseURL,
+  browserName,
 }) => {
   const seen = await monitor(context, page);
   await page.emulateMedia({ colorScheme: 'light' });
@@ -25,16 +26,37 @@ test('responsive shell, sidebar collapse, mobile drawer, keyboard focus and Over
   await waitForEngineReady(page);
 
   // Fresh-load keyboard Tab order reaches skip link then Theme button with solid 2 px outline (ADR-026).
+  // WebKit (Desktop Safari) skips <a> elements on plain Tab unless Full Keyboard Access is enabled, so on
+  // WebKit we verify plain Tab reaches the Theme button with the 2 px solid outline AND verify the skip link
+  // itself is focusable, visible on focus, and navigates focus to #main when activated.
+  const skipLink = page.locator('a[href="#main"]');
   const themeBtn = page.getByTestId('theme-menu');
-  await page.keyboard.press('Tab'); // skip link
-  await expect(page.locator('a[href="#main"]')).toBeFocused();
-  await page.keyboard.press('Tab'); // theme menu button
-  await expect(themeBtn).toBeFocused();
-  const outline = await themeBtn.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return { style: cs.outlineStyle, width: cs.outlineWidth };
-  });
-  expect(outline).toEqual({ style: 'solid', width: '2px' });
+  if (browserName === 'webkit') {
+    await page.keyboard.press('Tab');
+    await expect(themeBtn).toBeFocused();
+    const outline = await themeBtn.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { style: cs.outlineStyle, width: cs.outlineWidth };
+    });
+    expect(outline).toEqual({ style: 'solid', width: '2px' });
+
+    await skipLink.focus();
+    await expect(skipLink).toBeFocused();
+    await expect(skipLink).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#main$/);
+    await expect(page.locator('#main')).toBeFocused();
+  } else {
+    await page.keyboard.press('Tab'); // skip link
+    await expect(skipLink).toBeFocused();
+    await page.keyboard.press('Tab'); // theme menu button
+    await expect(themeBtn).toBeFocused();
+    const outline = await themeBtn.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { style: cs.outlineStyle, width: cs.outlineWidth };
+    });
+    expect(outline).toEqual({ style: 'solid', width: '2px' });
+  }
 
   // Header context bar does not repeat "Overview" over <h1>Overview</h1>.
   await expect(page.locator('[data-sidebar-collapsed] > header')).not.toContainText('Overview');
