@@ -1,7 +1,9 @@
-// Dexie schema v1 for DataMind local metadata (ARCHITECTURE §6, DATA_INTEGRITY §2).
+// Dexie schema v2 for DataMind local metadata (ARCHITECTURE §6, DATA_INTEGRITY §2).
 // Framework-free: no React or DOM imports.
 import Dexie, { type Table } from 'dexie';
+import type { EvidenceRecord } from '../evidence/schema';
 import type { FileFormat, ImportSpec, ImportWarning, SizeTier } from '../ingest/specs';
+import type { ProfileReport } from '../profile/specs';
 
 export const DEFAULT_PROJECT_ID = 'default';
 export const DEFAULT_PROJECT_NAME = 'Default project';
@@ -96,7 +98,7 @@ export interface StepRecord {
   readonly createdAt: string;
 }
 
-export type AuditAction = 'import' | 'apply' | 'undo' | 'redo' | 'replay' | 'export' | 'delete' | 'verify';
+export type AuditAction = 'import' | 'profile' | 'apply' | 'undo' | 'redo' | 'replay' | 'export' | 'delete' | 'verify';
 
 export interface AuditRecord {
   readonly id: string;
@@ -113,7 +115,7 @@ export type JobStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancel
 export interface JobRecord {
   readonly id: string;
   readonly projectId: string;
-  readonly kind: 'import';
+  readonly kind: 'import' | 'profile';
   readonly status: JobStatus;
   readonly sourceId?: string;
   readonly datasetId?: string;
@@ -121,6 +123,26 @@ export interface JobRecord {
   readonly startedAt: string;
   readonly updatedAt: string;
   readonly errorMessage?: string;
+}
+
+export interface StoredProfileRecord {
+  readonly id: string;
+  readonly datasetId: string;
+  readonly versionId: string;
+  readonly versionSeq: number;
+  readonly rowChecksum: string;
+  readonly asOfDate: string;
+  readonly createdAt: string;
+  readonly report: ProfileReport;
+}
+
+export interface StoredEvidenceRecord {
+  readonly id: string;
+  readonly datasetId: string;
+  readonly versionId: string;
+  readonly kind: EvidenceRecord['kind'];
+  readonly createdAt: string;
+  readonly record: EvidenceRecord;
 }
 
 export class DataMindDB extends Dexie {
@@ -132,6 +154,8 @@ export class DataMindDB extends Dexie {
   steps!: Table<StepRecord, string>;
   audit!: Table<AuditRecord, string>;
   jobs!: Table<JobRecord, string>;
+  profiles!: Table<StoredProfileRecord, string>;
+  evidence!: Table<StoredEvidenceRecord, string>;
 
   constructor(name = 'datamind-db') {
     super(name);
@@ -144,6 +168,18 @@ export class DataMindDB extends Dexie {
       steps: 'id, datasetId, versionId, createdAt',
       audit: 'id, datasetId, at, action',
       jobs: 'id, projectId, status, updatedAt',
+    });
+    this.version(2).stores({
+      projects: 'id, createdAt',
+      sources: 'id, projectId, sha256, uploadedAt',
+      importSpecs: 'id, sourceId, createdAt',
+      datasets: 'id, projectId, *lineage, isSample, updatedAt',
+      versions: 'id, datasetId, [datasetId+seq], importSpecId, createdAt',
+      steps: 'id, datasetId, versionId, createdAt',
+      audit: 'id, datasetId, at, action',
+      jobs: 'id, projectId, status, updatedAt',
+      profiles: 'id, datasetId, versionId, [datasetId+versionId], createdAt',
+      evidence: 'id, datasetId, versionId, kind, createdAt',
     });
   }
 }
