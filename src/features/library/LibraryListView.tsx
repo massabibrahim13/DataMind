@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router';
 import { FileSpreadsheet, FileText, Plus, Trash2, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { PageHeader } from '@/app/page';
-import type { DatasetRecord, SourceRecord, VersionRecord } from '@/engine/storage/db';
+import { loadLatestProfilesByDataset } from '@/engine/storage/commit';
+import type { DatasetRecord, SourceRecord, StoredProfileRecord, VersionRecord } from '@/engine/storage/db';
 import { formatBytes, useWorkspace } from '@/features/storage/workspace';
 import { Badge } from '@/ui/badge';
 import { Button } from '@/ui/button';
@@ -12,6 +13,7 @@ interface LibraryEntry {
   readonly dataset: DatasetRecord;
   readonly version?: VersionRecord;
   readonly source?: SourceRecord;
+  readonly latestProfile?: StoredProfileRecord;
   readonly siblings: readonly DatasetRecord[];
 }
 
@@ -25,10 +27,11 @@ export function LibraryListView() {
     void datasetsCount;
     setLoading(true);
     try {
-      const [datasets, versions, sources] = await Promise.all([
+      const [datasets, versions, sources, latestProfiles] = await Promise.all([
         db.datasets.orderBy('updatedAt').reverse().toArray(),
         db.versions.toArray(),
         db.sources.toArray(),
+        loadLatestProfilesByDataset(db),
       ]);
 
       const versionById = new Map(versions.map((v) => [v.id, v]));
@@ -38,6 +41,8 @@ export function LibraryListView() {
         const version = versionById.get(ds.headVersionId);
         const sourceId = ds.lineage[0];
         const source = sourceId ? sourceById.get(sourceId) : undefined;
+        const prof = latestProfiles.get(ds.id);
+        const latestProfile = prof && version && prof.versionId === version.id ? prof : undefined;
         const siblings = sourceId
           ? datasets.filter((other) => other.id !== ds.id && other.lineage.includes(sourceId))
           : [];
@@ -45,6 +50,7 @@ export function LibraryListView() {
           dataset: ds,
           ...(version ? { version } : {}),
           ...(source ? { source } : {}),
+          ...(latestProfile ? { latestProfile } : {}),
           siblings,
         };
       });
@@ -140,6 +146,20 @@ export function LibraryListView() {
                         {totalFailures} failure{totalFailures === 1 ? '' : 's'}
                       </Badge>
                     )}
+                    {entry.latestProfile && (
+                      <Badge
+                        variant={
+                          entry.latestProfile.report.summary.issueCountsBySeverity.high > 0
+                            ? 'destructive'
+                            : entry.latestProfile.report.summary.totalIssues > 0
+                              ? 'warning'
+                              : 'success'
+                        }
+                      >
+                        Quality: {entry.latestProfile.report.summary.totalIssues} finding
+                        {entry.latestProfile.report.summary.totalIssues === 1 ? '' : 's'}
+                      </Badge>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -167,6 +187,11 @@ export function LibraryListView() {
                   <Button asChild size="sm" variant="outline">
                     <Link to="/library/$datasetId" params={{ datasetId: dataset.id }}>
                       Open
+                    </Link>
+                  </Button>
+                  <Button asChild size="sm" variant="ghost">
+                    <Link to="/library/$datasetId" params={{ datasetId: dataset.id }} search={{ tab: 'quality' }}>
+                      Quality
                     </Link>
                   </Button>
                   {isExcelSource && source && (

@@ -22,6 +22,7 @@ import {
 import { type DatasetBundle, loadDatasetBundle, querySidecarPage, type SidecarFailureRow } from '@/engine/ingest/query';
 import { DEFAULT_PROJECT_ID } from '@/engine/storage/db';
 import { getOpfsRoot } from '@/engine/storage/opfs';
+import { QualityReportTab } from '@/features/quality/QualityReportTab';
 import { formatBytes, useWorkspace } from '@/features/storage/workspace';
 import { Badge } from '@/ui/badge';
 import { Button } from '@/ui/button';
@@ -30,14 +31,24 @@ import { createIngestWorkerSession } from '@/workers/ingest-client';
 import { DeleteDatasetDialog } from './DeleteDatasetDialog';
 import { VirtualizedDataGrid } from './VirtualizedDataGrid';
 
-export function DatasetDetailView({ datasetId }: { readonly datasetId: string }) {
+export type DatasetDetailTab = 'data' | 'columns' | 'quality' | 'settings' | 'versions' | 'activity';
+
+export function DatasetDetailView({
+  datasetId,
+  initialTab = 'data',
+}: {
+  readonly datasetId: string;
+  readonly initialTab?: DatasetDetailTab;
+}) {
   const navigate = useNavigate();
   const engineState = useEngineState();
   const { db, datasetsCount, lockState } = useWorkspace();
 
   const [bundle, setBundle] = useState<DatasetBundle | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<DatasetDetailTab>(initialTab);
   const [showProvenance, setShowProvenance] = useState(true);
+  const [highlightRowId, setHighlightRowId] = useState<number | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const [verifying, setVerifying] = useState(false);
@@ -62,9 +73,14 @@ export function DatasetDetailView({ datasetId }: { readonly datasetId: string })
   }, [db, datasetId, datasetsCount]);
 
   useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
     setVerifyResult(null);
     setReplayResult(null);
     setVerifyError(null);
+    setHighlightRowId(null);
     setSidecarLoaded(false);
     setSidecarRows([]);
     void reload();
@@ -300,10 +316,13 @@ export function DatasetDetailView({ datasetId }: { readonly datasetId: string })
         </div>
       )}
 
-      <Tabs defaultValue="data">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as DatasetDetailTab)}>
         <TabsList aria-label="Dataset views">
           <TabsTrigger value="data">Data</TabsTrigger>
           <TabsTrigger value="columns">Columns ({headVersion.columnCount})</TabsTrigger>
+          <TabsTrigger value="quality" data-testid="tab-quality">
+            Quality
+          </TabsTrigger>
           <TabsTrigger value="settings">Import settings</TabsTrigger>
           <TabsTrigger value="versions">
             Versions & Integrity{totalFailures > 0 ? ` (${totalFailures} failures)` : ''}
@@ -317,6 +336,14 @@ export function DatasetDetailView({ datasetId }: { readonly datasetId: string })
               <input type="checkbox" checked={showProvenance} onChange={(e) => setShowProvenance(e.target.checked)} />
               <span>Show internal provenance columns (_dm_row_id, _dm_src_ref)</span>
             </label>
+            {highlightRowId !== null && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Badge variant="info">Inspecting row #{highlightRowId}</Badge>
+                <Button type="button" size="xs" variant="ghost" onClick={() => setHighlightRowId(null)}>
+                  Clear highlight
+                </Button>
+              </div>
+            )}
           </div>
           <VirtualizedDataGrid
             datasetId={dataset.id}
@@ -324,6 +351,26 @@ export function DatasetDetailView({ datasetId }: { readonly datasetId: string })
             engineState={engineState}
             showProvenance={showProvenance}
             paused={deleteOpen}
+            highlightRowId={highlightRowId}
+          />
+        </TabsContent>
+
+        <TabsContent value="quality">
+          <QualityReportTab
+            db={db}
+            dataset={dataset}
+            version={headVersion}
+            {...(source ? { source } : {})}
+            engineState={engineState}
+            lockState={lockState}
+            onInspectRow={(rowId) => {
+              setShowProvenance(true);
+              setHighlightRowId(rowId);
+              setActiveTab('data');
+            }}
+            onProfileSaved={() => {
+              void reload();
+            }}
           />
         </TabsContent>
 

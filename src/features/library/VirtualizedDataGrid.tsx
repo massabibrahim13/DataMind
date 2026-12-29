@@ -15,6 +15,7 @@ interface VirtualizedDataGridProps {
   readonly engineState: EngineState;
   readonly showProvenance: boolean;
   readonly paused?: boolean;
+  readonly highlightRowId?: number | null;
 }
 
 function isNumericCol(col: VersionColumnSchema): boolean {
@@ -35,6 +36,7 @@ export function VirtualizedDataGrid({
   engineState,
   showProvenance,
   paused = false,
+  highlightRowId = null,
 }: VirtualizedDataGridProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
@@ -115,6 +117,14 @@ export function VirtualizedDataGrid({
   });
 
   const virtualItems = rowVirtualizer.getVirtualItems();
+
+  useEffect(() => {
+    if (highlightRowId === null || highlightRowId < 1 || version.rowCount === 0) return;
+    const targetIdx = Math.max(0, Math.min(version.rowCount - 1, highlightRowId - 1));
+    rowVirtualizer.scrollToIndex(targetIdx, { align: 'center' });
+    const targetPage = Math.floor(targetIdx / PAGE_SIZE);
+    if (!pages.has(targetPage)) void loadPage(targetPage);
+  }, [highlightRowId, version.rowCount, rowVirtualizer, pages, loadPage]);
 
   useEffect(() => {
     if (paused || engineState.status !== 'ready' || version.rowCount === 0) return;
@@ -205,14 +215,20 @@ export function VirtualizedDataGrid({
               const pageIdx = Math.floor(virtualRow.index / PAGE_SIZE);
               const rowInPage = virtualRow.index % PAGE_SIZE;
               const row = pages.get(pageIdx)?.[rowInPage];
+              const isHighlighted =
+                highlightRowId !== null &&
+                (row?._dm_row_id !== undefined
+                  ? Number(row._dm_row_id) === highlightRowId
+                  : virtualRow.index === highlightRowId - 1);
 
               return (
                 <tr
                   key={virtualRow.key}
                   aria-rowindex={virtualRow.index + 2}
                   data-index={virtualRow.index}
+                  data-highlighted={isHighlighted ? 'true' : undefined}
                   style={{ height: `${virtualRow.size}px` }}
-                  className="border-b transition-colors hover:bg-muted/35"
+                  className={cn('border-b transition-colors hover:bg-muted/35', isHighlighted && 'bg-primary/15')}
                 >
                   {visibleColumns.map((col) => {
                     const cellVal = row?.[col.name];
