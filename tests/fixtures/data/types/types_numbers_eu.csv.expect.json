@@ -1,0 +1,10 @@
+{
+  "fixture": "types/types_numbers_eu.csv",
+  "group": "types",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedRowCount": 3,
+  "expectedColumnCount": 4,
+  "expectedRejectCount": 0,
+  "expectedCastFailureCount": 0
+}

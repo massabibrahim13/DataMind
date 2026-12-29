@@ -1,0 +1,41 @@
+order_id,order_date,region,category,product_sku,units_sold,unit_price_usd,discount_rate,net_revenue_usd,express_shipping
+ORD-1001,2025-01-03,North,Electronics,SKU-EL-010,2,240.00,0.00,480.00,true
+ORD-1002,2025-01-05,South,Furniture,SKU-FN-011,5,420.00,0.05,1995.00,false
+ORD-1003,2025-01-07,East,Office Supplies,SKU-OS-012,8,80.00,0.10,576.00,false
+ORD-1004,2025-01-09,West,Electronics,SKU-EL-013,11,240.00,0.15,2244.00,true
+ORD-1005,2025-01-11,North,Furniture,SKU-FN-014,4,420.00,0.00,1680.00,false
+ORD-1006,2025-01-13,South,Office Supplies,SKU-OS-015,7,80.00,0.05,532.00,false
+ORD-1007,2025-01-15,East,Electronics,SKU-EL-016,10,240.00,0.10,2160.00,true
+ORD-1008,2025-01-17,West,Furniture,SKU-FN-017,3,420.00,0.15,1071.00,false
+ORD-1009,2025-01-19,North,Office Supplies,SKU-OS-018,6,80.00,0.00,480.00,false
+ORD-1010,2025-01-21,South,Electronics,SKU-EL-019,9,240.00,0.05,2052.00,true
+ORD-1011,2025-01-23,East,Furniture,SKU-FN-020,2,420.00,0.10,756.00,false
+ORD-1012,2025-01-25,West,Office Supplies,SKU-OS-021,5,80.00,0.15,340.00,false
+ORD-1013,2025-01-27,North,Electronics,SKU-EL-010,8,240.00,0.00,1920.00,true
+ORD-1014,2025-01-29,South,Furniture,SKU-FN-011,11,420.00,0.05,4389.00,false
+ORD-1015,2025-01-31,East,Office Supplies,SKU-OS-012,4,80.00,0.10,288.00,false
+ORD-1016,2025-02-02,West,Electronics,SKU-EL-013,7,240.00,0.15,1428.00,true
+ORD-1017,2025-02-04,North,Furniture,SKU-FN-014,10,420.00,0.00,4200.00,false
+ORD-1018,2025-02-06,South,Office Supplies,SKU-OS-015,3,80.00,0.05,228.00,false
+ORD-1019,2025-02-08,East,Electronics,SKU-EL-016,6,240.00,0.10,1296.00,true
+ORD-1020,2025-02-10,West,Furniture,SKU-FN-017,9,420.00,0.15,3213.00,false
+ORD-1021,2025-02-12,North,Office Supplies,SKU-OS-018,2,80.00,0.00,160.00,false
+ORD-1022,2025-02-14,South,Electronics,SKU-EL-019,5,240.00,0.05,1140.00,true
+ORD-1023,2025-02-16,East,Furniture,SKU-FN-020,8,420.00,0.10,3024.00,false
+ORD-1024,2025-02-18,West,Office Supplies,SKU-OS-021,11,80.00,0.15,748.00,false
+ORD-1025,2025-02-20,North,Electronics,SKU-EL-010,4,240.00,0.00,960.00,true
+ORD-1026,2025-02-22,South,Furniture,SKU-FN-011,7,420.00,0.05,2793.00,false
+ORD-1027,2025-02-24,East,Office Supplies,SKU-OS-012,10,80.00,0.10,720.00,false
+ORD-1028,2025-02-26,West,Electronics,SKU-EL-013,3,240.00,0.15,612.00,true
+ORD-1029,2025-02-28,North,Furniture,SKU-FN-014,6,420.00,0.00,2520.00,false
+ORD-1030,2025-03-02,South,Office Supplies,SKU-OS-015,9,80.00,0.05,684.00,false
+ORD-1031,2025-03-04,East,Electronics,SKU-EL-016,2,240.00,0.10,432.00,true
+ORD-1032,2025-03-06,West,Furniture,SKU-FN-017,5,420.00,0.15,1785.00,false
+ORD-1033,2025-03-08,North,Office Supplies,SKU-OS-018,8,80.00,0.00,640.00,false
+ORD-1034,2025-03-10,South,Electronics,SKU-EL-019,11,240.00,0.05,2508.00,true
+ORD-1035,2025-03-12,East,Furniture,SKU-FN-020,4,420.00,0.10,1512.00,false
+ORD-1036,2025-03-14,West,Office Supplies,SKU-OS-021,7,80.00,0.15,476.00,false
+ORD-1037,2025-03-16,North,Electronics,SKU-EL-010,10,240.00,0.00,2400.00,true
+ORD-1038,2025-03-18,South,Furniture,SKU-FN-011,3,420.00,0.05,1197.00,false
+ORD-1039,2025-03-20,East,Office Supplies,SKU-OS-012,6,80.00,0.10,432.00,false
+ORD-1040,2025-03-22,West,Electronics,SKU-EL-013,9,240.00,0.15,1836.00,true

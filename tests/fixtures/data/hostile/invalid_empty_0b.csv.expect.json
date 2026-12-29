@@ -1,0 +1,6 @@
+{
+  "fixture": "hostile/invalid_empty_0b.csv",
+  "group": "hostile",
+  "outcome": "error",
+  "expectedErrorCode": "EMPTY_FILE"
+}

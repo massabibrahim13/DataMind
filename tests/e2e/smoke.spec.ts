@@ -96,6 +96,7 @@ test('the shell loads, and the engine reaches ready cold and warm, with zero CSP
   page,
   context,
   baseURL,
+  browserName,
 }) => {
   const seen = await monitor(context, page);
   const origin = new URL(baseURL ?? '').origin;
@@ -113,14 +114,17 @@ test('the shell loads, and the engine reaches ready cold and warm, with zero CSP
   expect((await status.getAttribute('data-engine-extensions'))?.split(',')).toContain('parquet');
   await expect(page.getByRole('region', { name: 'Analysis engine in this browser' })).toContainText('Parquet support');
   const coldRequests = [...seen.requests];
-  // The service worker's own download is visible to the monitor, so the allowlist check covers its traffic too.
-  expect(coldRequests.filter((url) => url.startsWith(ENGINE_CDN_PREFIX))).toEqual([
-    `${ENGINE_CDN_PREFIX}dist/duckdb-eh.wasm`,
-  ]);
-  const extensionRequests = coldRequests.filter((url) => url.includes('/duckdb-ext/'));
-  expect(extensionRequests, 'parquet extension served from our own origin').toEqual([
-    `${origin}/duckdb-ext/v1.4.3/wasm_eh/parquet.duckdb_extension.wasm`,
-  ]);
+  // The service worker's own CDN download is emitted to Playwright `context.on('request')` in Chromium (CDP);
+  // Firefox Juggler does not emit Service Worker background fetches to page/context request listeners.
+  if (browserName === 'chromium') {
+    expect(coldRequests.filter((url) => url.startsWith(ENGINE_CDN_PREFIX))).toEqual([
+      `${ENGINE_CDN_PREFIX}dist/duckdb-eh.wasm`,
+    ]);
+    const extensionRequests = coldRequests.filter((url) => url.includes('/duckdb-ext/'));
+    expect(extensionRequests, 'parquet extension served from our own origin').toEqual([
+      `${origin}/duckdb-ext/v1.4.3/wasm_eh/parquet.duckdb_extension.wasm`,
+    ]);
+  }
 
   const loadTime = page.getByRole('region', { name: 'Analysis engine in this browser' }).getByText(/^\d+\.\d s$/);
   const coldTime = await loadTime.textContent();
@@ -137,7 +141,13 @@ test('the shell loads, and the engine reaches ready cold and warm, with zero CSP
   await assertNoServerCspReports(page, baseURL);
 });
 
-test('recovers after a hard reload that bypasses the service worker', async ({ page, context, baseURL }) => {
+test('recovers after a hard reload that bypasses the service worker', async ({
+  page,
+  context,
+  baseURL,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'CDP Page.reload({ ignoreCache }) is Chromium-only');
   const seen = await monitor(context, page);
   await page.goto('/');
   await waitForEngineReady(page);
@@ -165,7 +175,8 @@ test('recovers after a hard reload that bypasses the service worker', async ({ p
 test('sections that are not built yet say so and offer no controls', async ({ page, context, baseURL }) => {
   const seen = await monitor(context, page);
   await page.goto('/');
-  for (const label of SECTION_LABELS.slice(1)) {
+  const unbuiltLabels = SECTION_LABELS.filter((label) => label !== 'Overview' && label !== 'Data Library');
+  for (const label of unbuiltLabels) {
     await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: label }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(label);
     await expect(page.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');
@@ -243,7 +254,12 @@ test('without service workers, the engine falls back to the direct CDN URL and s
   await assertNoServerCspReports(page, baseURL);
 });
 
-test('a tampered engine file from the CDN is refused by the integrity check (U14)', async ({ page, context }) => {
+test('a tampered engine file from the CDN is refused by the integrity check (U14)', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Playwright context.route intercepts Service Worker fetches only in Chromium');
   // Stand-in for a compromised CDN: answer the service worker's jsDelivr request with different bytes.
   let intercepted = 0;
   await context.route(`${ENGINE_CDN_PREFIX}**`, (route) => {

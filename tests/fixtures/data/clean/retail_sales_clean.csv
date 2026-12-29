@@ -1,0 +1,6 @@
+order_id,order_date,region,product,qty,unit_price,revenue,returned
+R-101,2025-01-15,North,Monitor,2,250.00,500.00,false
+R-102,2025-01-16,South,Keyboard,5,40.00,200.00,false
+R-103,2025-01-17,East,Desk,1,320.50,320.50,true
+R-104,2025-01-18,West,Chair,4,150.00,600.00,false
+R-105,2025-01-19,North,Lamp,3,30.00,90.00,false

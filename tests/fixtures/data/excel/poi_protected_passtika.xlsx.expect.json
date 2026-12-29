@@ -1,0 +1,7 @@
+{
+  "fixture": "excel/poi_protected_passtika.xlsx",
+  "group": "excel_poi",
+  "outcome": "error",
+  "expectedErrorCode": "PASSWORD_PROTECTED",
+  "notes": "Apache POI protected_passtika.xlsx (Apache-2.0): encrypted OOXML in OLE2 wrapper rejected with PASSWORD_PROTECTED."
+}

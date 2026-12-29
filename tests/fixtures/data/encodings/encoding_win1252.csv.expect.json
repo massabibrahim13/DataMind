@@ -1,0 +1,17 @@
+{
+  "fixture": "encodings/encoding_win1252.csv",
+  "group": "encodings",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedDecisions": [],
+  "expectedRowCount": 2,
+  "expectedColumnCount": 3,
+  "sqlChecks": [
+    {
+      "sql": "SELECT customer FROM stg_projected WHERE id = 1",
+      "expectedFirstRow": {
+        "customer": "Café € — “Alpha”"
+      }
+    }
+  ]
+}

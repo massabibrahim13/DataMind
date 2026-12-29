@@ -15,14 +15,15 @@ site with no backend and no paid services.
 
 ## Status
 
-**Pre-alpha. There is no usable app yet.**
+**Active development — Milestone M1 (Ingestion, Data Library, Overview v1) built on `feat/m1-data-ingestion`.**
 
 | Stage | State |
 |---|---|
 | Architecture and requirements | Approved ([docs/](docs/)) |
 | M0 Part A: feasibility spikes on real hardware | Done ([FEASIBILITY.md](docs/FEASIBILITY.md)) |
-| M0 Part B: repository, app shell, engine loader, CI, deployment | Done (the shell is live at <https://datamind-analytics.pages.dev>) |
-| M1 onwards: import, profiling, cleaning, analytics, dashboards, advisor | Not started ([ROADMAP.md](docs/ROADMAP.md)) |
+| M0 Part B: repository, app shell, engine loader, CI, deployment | Done (live shell at <https://datamind-analytics.pages.dev>) |
+| M1: Universal CSV and Excel ingestion, Data Library, Overview v1 | Implemented on `feat/m1-data-ingestion` (PR review & Pages verification in progress) |
+| M2–M7: Profiling, Cleaning, Explorer, Dashboards, AI Advisor, Reports | Planned ([ROADMAP.md](docs/ROADMAP.md)) |
 
 ## Design
 
@@ -76,9 +77,12 @@ Requires Node 24.
 npm ci
 npm run dev          # development server (no CSP; check CSP behaviour on the build)
 npm run build        # production build in dist/
-npm test             # unit tests
-npm run e2e          # smoke test of the build with the production headers enforced
-                     # (uses an installed Edge; DM_BROWSER_CHANNEL=chrome uses Chrome)
+npm test             # unit and DuckDB/fixture tests (run from PowerShell on Windows)
+npm run test:browser # browser integration tests (storage/OPFS and real ingest pipeline)
+npm run e2e          # Playwright Chromium + Firefox suite with enforced _headers CSP
+                     # (Chromium defaults to Edge locally; DM_BROWSER_CHANNEL=chrome uses Chrome;
+                     #  DM_ENABLE_WEBKIT=1 includes WebKit; DM_BASE_URL=<url> tests a deployment)
+npm run bench        # real-browser M1 ingestion & memory benchmarks into tests/bench/results/
 ```
 
 ## License

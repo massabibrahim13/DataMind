@@ -1,0 +1,12 @@
+{
+  "fixture": "encodings/encoding_iso8859_1.csv",
+  "group": "encodings",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedDecisions": ["encoding"],
+  "resolvedDecisions": {
+    "encoding": "iso-8859-1"
+  },
+  "expectedRowCount": 2,
+  "expectedColumnCount": 3
+}

@@ -1,0 +1,26 @@
+{
+  "fixture": "malformed/malformed_mixed_eol_and_ragged.csv",
+  "group": "malformed",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedWarnings": ["MIXED_LINE_ENDINGS"],
+  "expectedRowCount": 6,
+  "expectedColumnCount": 3,
+  "expectedRejectCount": 2,
+  "expectedCastFailureCount": 1,
+  "sqlChecks": [
+    {
+      "sql": "SELECT note FROM stg_projected WHERE id = 1",
+      "expectedFirstRow": {
+        "note": "quoted\r\ncrlf"
+      }
+    },
+    {
+      "sql": "SELECT count(*)::BIGINT AS c FROM stg_sidecar WHERE column_name = '_row'",
+      "expectedFirstRow": {
+        "c": 2
+      }
+    }
+  ],
+  "notes": "Combined mixed CRLF/CR/LF terminators, embedded quoted CRLF, short ragged row, extra-column ragged row, and integer cast failure under strict_mode=true."
+}

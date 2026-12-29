@@ -1,0 +1,23 @@
+{
+  "fixture": "hostile/hostile_wide_5000_cols.csv",
+  "group": "hostile",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedTier": "comfortable",
+  "expectedRowCount": 1,
+  "expectedColumnCount": 5000,
+  "expectedRejectCount": 0,
+  "expectedCastFailureCount": 0,
+  "sqlChecks": [
+    {
+      "sql": "SELECT c1::BIGINT AS c1, c200::BIGINT AS c200, c201::BIGINT AS c201, c5000::BIGINT AS c5000 FROM stg_projected",
+      "expectedFirstRow": {
+        "c1": 0,
+        "c200": 9,
+        "c201": 0,
+        "c5000": 9
+      }
+    }
+  ],
+  "notes": "Within approved DATASET_LIMITS (38.9 KB, 1 row, 5,000 cells <= 60M); imported end-to-end via bounded 200-column strict-regex projection slices joined explicitly on _dm_row_id."
+}

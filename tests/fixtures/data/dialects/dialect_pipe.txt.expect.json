@@ -1,0 +1,8 @@
+{
+  "fixture": "dialects/dialect_pipe.txt",
+  "group": "dialects",
+  "outcome": "import_ok",
+  "expectedFormat": "txt",
+  "expectedRowCount": 2,
+  "expectedColumnCount": 3
+}

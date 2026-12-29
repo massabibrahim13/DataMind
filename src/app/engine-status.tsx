@@ -15,7 +15,7 @@ export function EngineStatus() {
       data-engine-version={engine.status === 'ready' ? engine.duckdbVersion : undefined}
       data-engine-extensions={engine.status === 'ready' ? engine.loadedExtensions.join(',') : undefined}
       data-engine-source={engine.status === 'ready' ? engine.engineSource : undefined}
-      className="flex min-w-0 items-center gap-2 text-sm"
+      className="flex min-w-0 items-center gap-1.5 text-xs sm:gap-2 sm:text-sm"
     >
       {engine.status === 'loading' && (
         <>

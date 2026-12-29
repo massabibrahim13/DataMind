@@ -1,0 +1,4 @@
+id,comment,amount
+1,"Line one, with comma
+and ""quoted"" second line",42.50
+2,"Simple note",10.00

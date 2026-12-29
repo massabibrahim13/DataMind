@@ -1,0 +1,7 @@
+{
+  "fixture": "hostile/hostile_oversized_dim.xlsx",
+  "group": "hostile",
+  "outcome": "error",
+  "expectedErrorCode": "OVER_LIMIT",
+  "notes": "Triggers U7 cheap <dimension ref=\"A1:H1100000\"/> rejection (>8M cells) without loading SheetJS."
+}

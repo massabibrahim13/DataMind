@@ -1,0 +1,8 @@
+{
+  "fixture": "dialects/dialect_semicolon.csv",
+  "group": "dialects",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedRowCount": 3,
+  "expectedColumnCount": 3
+}

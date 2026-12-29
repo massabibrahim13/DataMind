@@ -177,6 +177,16 @@ Not covered by the spikes, so carried as open items:
 - E2E: drop a file → review → dataset exists after a page reload.
 - Import benchmarks recorded.
 
+**Progress (2026-12-22 to 2026-12-26): implementation & verification complete on `feat/m1-data-ingestion` (pending PR review)**
+
+| Step | State | Evidence |
+|---|---|---|
+| Visual direction & shell fixes | **Done.** IBM Plex Sans, JetBrains Mono, Deep Mineral Teal (`#006869` / `#57BEBE`), responsive/focus/token fixes | `shell.spec.ts`, `DECISIONS.md` ADR-026 |
+| Foundations, limits, storage & Worker | **Done.** Approved limits in `src/engine/limits.ts`, Dexie v1, OPFS atomic move/copy, Web Lock, dedicated ingest worker + lazy SheetJS | `tests/browser/storage.test.ts`, `ingest-worker.test.ts` |
+| DuckDB engine, sidecars & `dm-rowsha256-v1` | **Done.** 200-col sliced projection, NULL-prefiltered sidecar, strict validation, replay/verify parity | `sql-compiler.test.ts`, `checksum.test.ts`, `pipeline.test.ts` |
+| Import Wizard, Data Library & Overview v1 | **Done.** 3-step wizard, blocking decisions, virtualized grid, condition-5 refcounted GC, 3 synthetic samples, genuine local Overview | `import.spec.ts`, `samples.spec.ts` |
+| Fixture catalog, benchmarks & Pages preview | **Done.** `49/49` fixture tests, `165/165` unit tests, 6 real-browser benchmarks incl. `U5` & `5M × 12` CSV (`2026-12-26-m1.json`), `24/26` E2E (`2` Chromium-only skips) on `64012caf.datamind-analytics.pages.dev` (`U2`, `U3`) | `FEASIBILITY.md` §10, `DECISIONS.md` §7–8 |
+
 ### M2 — Profiling and data quality report
 
 **Scope**

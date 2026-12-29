@@ -21,7 +21,11 @@ export default defineConfig({
     serviceWorkers: 'allow',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], ...(channel ? { channel } : {}) } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], ...(channel ? { channel } : {}) } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    ...(process.env.DM_ENABLE_WEBKIT === '1' ? [{ name: 'webkit', use: { ...devices['Desktop Safari'] } }] : []),
+  ],
   ...(deployedUrl
     ? {}
     : {

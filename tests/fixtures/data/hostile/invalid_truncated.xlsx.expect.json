@@ -1,0 +1,6 @@
+{
+  "fixture": "hostile/invalid_truncated.xlsx",
+  "group": "hostile",
+  "outcome": "error",
+  "expectedErrorCode": "CORRUPT_FILE"
+}

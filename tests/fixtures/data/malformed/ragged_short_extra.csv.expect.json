@@ -1,0 +1,19 @@
+{
+  "fixture": "malformed/ragged_short_extra.csv",
+  "group": "malformed",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedRowCount": 6,
+  "expectedColumnCount": 3,
+  "expectedRejectCount": 2,
+  "expectedCastFailureCount": 1,
+  "sqlChecks": [
+    {
+      "sql": "SELECT count(*)::BIGINT AS c FROM stg_sidecar WHERE column_name = '_row' AND _dm_src_ref IN ('line:3', 'line:5')",
+      "expectedFirstRow": {
+        "c": 2
+      }
+    }
+  ],
+  "notes": "DuckDB read_csv (strict_mode=true) captures both short row (line 3) and extra-column row (line 5) in stg_rejects without silent truncation (FR-ING-018), plus bad_int cast failure."
+}

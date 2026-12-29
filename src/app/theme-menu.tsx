@@ -25,7 +25,7 @@ export function ThemeMenu() {
   const Icon = preference === 'light' ? Sun : preference === 'dark' ? Moon : Monitor;
   const current = OPTIONS.find((o) => o.value === preference)?.label ?? 'System';
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label={`Theme: ${current}`} data-testid="theme-menu">
           <Icon aria-hidden />

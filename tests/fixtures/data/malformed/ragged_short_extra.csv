@@ -1,0 +1,9 @@
+id,code,val
+1,A,10
+2,SHORT_ROW
+3,B,bad_int
+4,C,30,EXTRA_COL
+5,D,40
+6,E,50
+7,F,60
+8,G,70

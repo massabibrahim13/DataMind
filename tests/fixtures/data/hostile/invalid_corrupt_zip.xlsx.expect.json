@@ -1,0 +1,6 @@
+{
+  "fixture": "hostile/invalid_corrupt_zip.xlsx",
+  "group": "hostile",
+  "outcome": "error",
+  "expectedErrorCode": "CORRUPT_FILE"
+}

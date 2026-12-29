@@ -1,0 +1,12 @@
+{
+  "fixture": "clean/retail_sales_clean.xlsx",
+  "group": "clean",
+  "outcome": "import_ok",
+  "expectedFormat": "xlsx",
+  "expectedTier": "comfortable",
+  "expectedDecisions": [],
+  "expectedRowCount": 4,
+  "expectedColumnCount": 8,
+  "expectedRejectCount": 0,
+  "expectedCastFailureCount": 0
+}

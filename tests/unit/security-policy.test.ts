@@ -127,14 +127,14 @@ describe('engine pins', () => {
 function sourceFiles(dir: string): string[] {
   if (!existsSync(join(ROOT, dir))) return [];
   return readdirSync(join(ROOT, dir), { withFileTypes: true, recursive: true })
-    .filter((entry) => entry.isFile() && /\.(ts|tsx)$/.test(entry.name))
+    .filter((entry) => entry.isFile() && /\.(ts|tsx)$/.test(entry.name) && !/\.test\.(ts|tsx)$/.test(entry.name))
     .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
 }
 
 describe('import boundaries', () => {
-  it('keeps React and react-dom out of the framework-free engine and agent layers', () => {
-    const offenders = [...sourceFiles('src/engine'), ...sourceFiles('src/agent')].filter((file) =>
-      /from ['"](react|react-dom)(\/[^'"]*)?['"]/.test(read(file)),
+  it('keeps React and react-dom out of the framework-free engine, agent, and worker layers', () => {
+    const offenders = [...sourceFiles('src/engine'), ...sourceFiles('src/agent'), ...sourceFiles('src/workers')].filter(
+      (file) => /from ['"](react|react-dom)(\/[^'"]*)?['"]/.test(read(file)),
     );
     expect(offenders).toEqual([]);
   });
@@ -144,5 +144,18 @@ describe('import boundaries', () => {
       file.startsWith('src/agent/providers/webllm/') || file === 'src/workers/llm.worker.ts';
     const offenders = sourceFiles('src').filter((file) => !allowed(file) && read(file).includes('@mlc-ai/web-llm'));
     expect(offenders).toEqual([]);
+  });
+
+  it('imports SheetJS (xlsx) lazily and ONLY inside src/workers/ingest.worker.ts', () => {
+    const offenders = sourceFiles('src').filter((file) => {
+      if (file === 'src/workers/ingest.worker.ts') return false;
+      const src = read(file);
+      return /from ['"]xlsx['"]/.test(src) || /import\(['"]xlsx['"]\)/.test(src);
+    });
+    expect(offenders).toEqual([]);
+
+    const workerSrc = read('src/workers/ingest.worker.ts');
+    expect(workerSrc).not.toMatch(/^import\s+[^;]*from\s+['"]xlsx['"]/m);
+    expect(workerSrc).toMatch(/import\(['"]xlsx['"]\)/);
   });
 });

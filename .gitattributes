@@ -7,3 +7,6 @@
 *.ico binary
 *.woff2 binary
 *.wasm binary
+
+# Keep test fixtures byte-exact (mixed CRLF/LF/CR, UTF-16LE, Windows-1252, NUL bytes, Excel binaries).
+tests/fixtures/data/** -text

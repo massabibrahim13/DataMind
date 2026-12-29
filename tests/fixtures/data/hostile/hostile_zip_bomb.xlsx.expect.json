@@ -1,0 +1,6 @@
+{
+  "fixture": "hostile/hostile_zip_bomb.xlsx",
+  "group": "hostile",
+  "outcome": "error",
+  "expectedErrorCode": "ZIP_BOMB"
+}

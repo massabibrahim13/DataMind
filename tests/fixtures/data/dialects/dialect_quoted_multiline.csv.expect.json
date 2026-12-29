@@ -1,0 +1,9 @@
+{
+  "fixture": "dialects/dialect_quoted_multiline.csv",
+  "group": "dialects",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedRowCount": 2,
+  "expectedColumnCount": 3,
+  "expectedRejectCount": 0
+}

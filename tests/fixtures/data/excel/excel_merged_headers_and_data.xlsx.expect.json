@@ -1,0 +1,23 @@
+{
+  "fixture": "excel/excel_merged_headers_and_data.xlsx",
+  "group": "excel",
+  "outcome": "import_ok",
+  "expectedFormat": "xlsx",
+  "expectedDecisions": ["merged_data_cells:Merged"],
+  "resolvedDecisions": {
+    "merged_data_cells:Merged": "repeat"
+  },
+  "overrides": {
+    "mergedDataPolicy": "repeat"
+  },
+  "expectedRowCount": 2,
+  "expectedColumnCount": 3,
+  "sqlChecks": [
+    {
+      "sql": "SELECT count(*)::BIGINT AS c FROM stg_projected WHERE \"Identity - group\" = 'Core'",
+      "expectedFirstRow": {
+        "c": 2
+      }
+    }
+  ]
+}

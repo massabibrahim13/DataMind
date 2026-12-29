@@ -1,0 +1,18 @@
+{
+  "fixture": "types/types_booleans_and_leading_zeros.csv",
+  "group": "types",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedWarnings": ["LEADING_ZERO_ID"],
+  "expectedRowCount": 3,
+  "expectedColumnCount": 3,
+  "sqlChecks": [
+    {
+      "sql": "SELECT postal_code, typeof(postal_code) AS t FROM stg_projected WHERE postal_code = '02139'",
+      "expectedFirstRow": {
+        "postal_code": "02139",
+        "t": "VARCHAR"
+      }
+    }
+  ]
+}

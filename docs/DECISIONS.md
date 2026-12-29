@@ -397,6 +397,39 @@
   - WebLLM is reachable only from the LLM worker.
 - **Status:** Accepted.
 
+### ADR-026 — Visual direction: IBM Plex Sans, JetBrains Mono, and Deep Mineral Teal
+- **Context.** Before building M1 screens, a formal design review of the M0 shell checked
+  typography, contrast, focus indicators and responsive shell behaviour against `UI_UX_SPEC.md`
+  §11:
+  - `@fontsource-variable/inter@5.3.2` (Google Fonts variable build) was measured in Edge on both
+    `wght` and `standard` files to strip OpenType `cv05` and `zero`, leaving `1`/`l`/`I` weakly
+    differentiated, and defaulted to proportional digits (`56.95` vs `86.63 px` for ten `1`s vs
+    `8`s at 14 px).
+  - The M0 blue accent (`oklch(0.5 0.16 262)`) was close to `info` badges and generic SaaS
+    indigo templates, `src/ui/button.tsx` used a 50%-opacity outer focus halo (`2.24:1` light,
+    `2.73:1` dark), `--input` border contrast (`1.48:1` light, `1.68:1` dark) sat below 3:1,
+    and the shell lacked `768 px` collapsed and `375 px` mobile-drawer layouts.
+- **Decision (approved by product owner, 2026-12-22).**
+  - **UI typeface:** IBM Plex Sans Variable (`@fontsource-variable/ibm-plex-sans@5.3.1`, OFL-1.1),
+    Latin and Latin-extended subsets only. Native tabular figures (`84.00 px` for 10 digits at
+    14 px) and clear `1`/`l`/`I` and `0`/`O` disambiguation out of the box.
+  - **Monospace typeface:** JetBrains Mono Variable (`@fontsource-variable/jetbrains-mono@5.3.1`,
+    OFL-1.1), Latin and Latin-extended subsets only (`84.00 px` for 10 digits at 14 px).
+  - **Accent colour (Deep Mineral Teal):** `oklch(0.46 0.095 196)` (`#006869`) in light mode
+    (`6.60:1` on background, `6.32:1` primary-foreground on primary, `12.38:1` sidebar active
+    label) and `oklch(0.74 0.095 196)` (`#57BEBE`) in dark mode (`8.81:1` on background,
+    `8.20:1` on card, `8.92:1` primary-foreground on primary, `12.81:1` sidebar active label).
+  - **Accessibility & shell fixes:** solid `2 px` `--ring` focus outline on buttons, accessible
+    `--input` border contrast (`oklch(0.6 0 0)` = `3.95:1` light; `oklch(1 0 0 / 38%)` = `3.54:1`
+    dark), `--info` and `--warning` status tokens (`>= 6.4:1` text contrast), aligned favicon,
+    non-breaking `SHA-256`, `56 px` collapsed sidebar by default at `768–1023 px` (with `[`
+    toggle), and mobile drawer below `768 px`.
+- **Consequences.**
+  - Combined self-hosted font size (`76.67 kB` + `55.59 kB` = `132.26 kB` in `dist/assets/`) is
+    **`1.26 kB` smaller** than Inter alone (`133.52 kB`), while adding JetBrains Mono.
+  - Zero CSP changes (`font-src 'self'`).
+- **Status:** Accepted.
+
 ---
 
 ## 2. Superseded decisions (from the v0.1 server-based proposal)
@@ -600,6 +633,24 @@ timings, including the service worker's fetch. This verifies U2 for the engine.
 | Smoke suite | 9 of 9 pass in 48 s, zero CSP violations, every request inside the allowlist | `DM_BASE_URL` run |
 | Engine load, cold / warm | Cold 3.7, 4.3 and 6.7 s (three runs) and 4.3 s in the smoke run; warm 1.5 s. The slow cold run spent 4.3 s on the jsDelivr engine download, against 1.7–1.8 s in the others, with the same 5,068 KiB transfer and about 470 ms to first byte. So cold-load variance comes from jsDelivr's throughput, not from Pages. The parquet extension from Pages took 0.23–0.26 s each time. | cold-load script, smoke log |
 
+**M1 visual direction and shell improvements (2026-12-22)**, production build (`feat/m1-data-ingestion`, ADR-026):
+
+| Measurement | Value | Source |
+|---|---|---|
+| Self-hosted fonts in `dist/assets/` | IBM Plex Sans Variable (`45.71 + 30.96 = 76.67 kB`) + JetBrains Mono Variable (`40.40 + 15.19 = 55.59 kB`) = **132.26 kB** total (−1.26 kB vs Inter alone at `133.52 kB`) | `npm run build` |
+| `dist/` totals | 25 files, 4.42 MiB total; main JS `440.59 kB` (`145.95 kB` gzip); CSS `35.50 kB` (`7.88 kB` gzip) | `npm run build` |
+| Accent & token contrast (Edge 159) | Light `--primary` (`#006869`): `6.60:1` on bg, `6.32:1` fg-on-primary; Dark `--primary` (`#57bebe`): `8.81:1` on bg, `8.20:1` on card, `8.92:1` fg-on-primary; `--input`: `3.95:1` light, `3.54:1` dark (`3.30:1` on card); `--info` `6.48:1` / `8.80:1`; `--warning` `6.45:1` / `9.52:1` | contrast probe |
+| Responsive layout (`1440`, `1024`, `768`, `375` px; light & dark) | 0 horizontal overflow on `documentElement` and `<main>`; `768 px` defaults collapsed (`56 px`); `375 px` uses mobile drawer; `"SHA-256"` stays single-line (`1` rect); solid `2 px` `--ring` focus outline on buttons | `verify-shell` + `shell.spec.ts` |
+| U9: `FileSystemHandle.move()` after DuckDB Parquet write + `dropFile()` (Edge 159) | **`method=move` succeeded** (`301`-byte Parquet written to `opfs://tmp/...`, dropped, moved to `/p/default/ds/.../v/...parquet`, queried via `read_parquet`) | `tests/browser/storage.test.ts` |
+| U7: Cheap XLSX `<dimension>` pre-parse + `hash-wasm` streaming in worker (Edge 159 & Node) | **Rejected `A1:H1100000` (8.8M cells) with `OVER_LIMIT` before `import('xlsx')`** (`loadXlsx` spy = `0` calls in Node; `< 10 ms` inside real ingest Web Worker); `hash-wasm` SHA-256 matched WebCrypto | `detect.test.ts`, `ingest-worker.test.ts` |
+| U8 & `dm-rowsha256-v1` parity (Node DuckDB-WASM 1.4.3 & Edge 159) | Self-hosted `parquet.duckdb_extension.wasm` loaded in Node `@duckdb/duckdb-wasm`; golden SHA-256 (`903bb919b5eb8403dc21b32a8d93bb956c2c9153c52342ab060fc418045cf3e3`) matched `node:crypto` and DuckDB `strlen`/Parquet streaming; full browser CSV/XLSX import, sidecar capture, replay (I3), integrity tamper check, and Condition 5 shared-`Source` GC verified | `checksum.test.ts`, `sql-compiler.test.ts`, `tests/browser/pipeline.test.ts` |
+| `U3` (Firefox M1 E2E & OPFS) | **Passed locally (`firefox-1586`)**: CSV/Excel import, multi-sheet GC, synthetic samples, shell/a11y, and 7/9 smoke checks (2 CDP/SW-interception skips; zero server CSP reports) | `npm run e2e -- --project=firefox` |
+| `U4` (Playwright WebKit `webkit-2405`) | **Smoke & shell verified (`smoke.spec.ts` 7 passed / 2 Chromium-only skips + `shell.spec.ts` passed; 0 CSP violations, cold/warm DuckDB+Parquet via SW, `U10` fallback).** OPFS ingestion (`import.spec.ts`, `samples.spec.ts`) blocked in Playwright WebKit: default ephemeral `browser.newContext()` rejects `navigator.storage.getDirectory()` with `UnknownError`, and persistent contexts reject `FileSystemFileHandle.createWritable()` with `UnknownError` (Windows Playwright WebKit also rejects worker `createSyncAccessHandle()` with `NotSupportedError`). **Real macOS Safari ingestion remains unverified.** | `DM_ENABLE_WEBKIT=1 npx playwright test --project=webkit tests/e2e/smoke.spec.ts tests/e2e/shell.spec.ts` |
+| `U5` (1M-row text-heavy CSV) | **Passed**: `text_heavy_1m.csv` (145.58 MB, ~125-char strings) preview `3,910 ms`, import `16,386 ms`, JS heap `69.7 MiB`, 0 CSP violations | `npm run bench` |
+| `csv_retail_5m` (5M × 12, 60M cells) | **Passed** after removing redundant window sort & eagerly dropping staging tables: 397.35 MB preview `12,592 ms`, import `182,950 ms`, 0 CSP violations | `npm run bench` |
+| Production `dist/` (M1 final) | `41` files, `5.60 MiB` total, largest `duckdb-ext\v1.4.3\wasm_eh\parquet.duckdb_extension.wasm` (`2.90 MiB` < `24 MiB`) | `npm run build` |
+| `U2` (Pages preview `64012caf.datamind-analytics.pages.dev`, `32407e3`) | **24 passed, 2 skipped (Chromium-only CDP/SW checks)** across Chromium (cold `9.9 s`, warm `5.1 s`) & Firefox (cold `13.8 s`, warm `5.3 s`): `_headers` CSP byte-equal, CSV/XLSX import, multi-sheet GC, synthetic samples, OPFS/IndexedDB persistence, zero CSP violations | `DM_BASE_URL=... npm run e2e` |
+
 ## 8. Unverified assumptions register
 
 These statements are relied on but **not measured**. Each has an owner milestone. Assumptions
@@ -608,19 +659,19 @@ are moved to §7 only when measured.
 | ID | Assumption | Why it matters | Verify in |
 |---|---|---|---|
 | U1 | `*.hf.co` covers every region's Hugging Face CDN host (only `us.aws.cdn.hf.co` was observed) | Model downloads elsewhere | M6. The download error names the blocked host, so failures are visible (R18). |
-| U2 | Engine and storage behave the same on the real `pages.dev` origin (HTTPS, HTTP/2, Pages headers) as on `localhost` | Everything | **Engine measured on the Pages preview in M0 Part B** (§7). Storage (OPFS, IndexedDB): M1 |
-| U3 | Firefox: OPFS, `createSyncAccessHandle`, service-worker interception of worker requests, and DuckDB load under the same CSP | Core support (NFR-COMP-001) | M1 (Playwright Firefox) |
-| U4 | Safari/WebKit behaviour (storage eviction, OPFS, service worker) | Best-effort support | M1 (WebKit job, non-blocking) |
-| U5 | Large-tier limits hold for text-heavy data (long strings) | Memory crashes inside the "accepted" range | M1 text-heavy fixture |
+| U2 | Engine and storage behave the same on the real `pages.dev` origin (HTTPS, HTTP/2, Pages headers) as on `localhost` | Everything | **Measured on M0 Part B & M1 Pages preview (`64012caf.datamind-analytics.pages.dev`)** (§7): 24/24 Chromium & Firefox E2E/OPFS/CSP checks passed |
+| U3 | Firefox: OPFS, `createSyncAccessHandle`, service-worker interception of worker requests, and DuckDB load under the same CSP | Core support (NFR-COMP-001) | **Measured locally in M1 (`firefox-1586`)** (§7, FEASIBILITY §10.3); blocking CI job enabled in `.github/workflows/ci.yml` |
+| U4 | Safari/WebKit behaviour (storage eviction, OPFS, service worker) | Best-effort support | **Partially measured in M1 (`webkit-2405`)** (§7): `smoke.spec.ts` (CSP, DuckDB+Parquet, SW, `U10`) and `shell.spec.ts` run non-blocking in CI (`.github/workflows/ci.yml`, `webkit-best-effort`). Playwright WebKit cannot run OPFS ingestion tests (`getDirectory()` fails in ephemeral contexts; `createWritable()` fails even in persistent contexts). **Real macOS Safari ingestion & OPFS storage behaviour remain unverified** until tested directly on macOS Safari (do not claim complete Safari ingestion support). |
+| U5 | Large-tier limits hold for text-heavy data (long strings) | Memory crashes inside the "accepted" range | **Measured in M1 Step 6** (§7, FEASIBILITY §10.1): `145.58 MB` imported cleanly in `20.3 s` E2E (`69.7 MiB` main JS heap) |
 | U6 | Large-tier limits hold on 8 GB-RAM devices | Same | M8 or on user report; warning based on `deviceMemory` until then |
-| U7 | The cheap XLSX `<dimension>` read works before a full parse | Rejecting oversize workbooks quickly | M1 |
-| U8 | The parquet extension loads in the Node duckdb-wasm build for engine tests | Test design | M1 |
-| U9 | `FileSystemHandle.move()` works on a file DuckDB has written, after `dropFile` | Commit protocol | M1 |
-| U10 | Without a service worker (private modes, some browsers), the direct-URL fallback works under the same CSP | Engine availability | **Chromium measured in M0 Part B** (§7). Firefox and WebKit: M1 |
+| U7 | The cheap XLSX `<dimension>` read works before a full parse | Rejecting oversize workbooks quickly | **Measured in M1 Step 2** (§7); `readXlsxDimensionsCheap` rejects `>8M`-cell workbooks before `xlsx` loads |
+| U8 | The parquet extension loads in the Node duckdb-wasm build for engine tests | Test design | **Measured in M1 Step 3** (§7); `tests/helpers/duckdb-node.ts` loads `parquet` via loopback repo and workspace-local cache |
+| U9 | `FileSystemHandle.move()` works on a file DuckDB has written, after `dropFile` | Commit protocol | **Edge 159 measured in M1 Step 1** (§7); copy+delete fallback tested for unsupported engines |
+| U10 | Without a service worker (private modes, some browsers), the direct-URL fallback works under the same CSP | Engine availability | **Chromium (M0 Part B) & Firefox (M1) measured** (FEASIBILITY §10.3); WebKit via CI job |
 | U11 | Model speed and accuracy on mid-range and discrete GPUs (only the UHD 620 was measured) | Tier recommendations for typical visitors | M6 (any second device available), otherwise stated as unknown in the UI |
 | U12 | WebLLM reuses the KV cache for a shared system-prompt prefix across independent requests | Prefill dominates latency | M6 |
 | U13 | WebLLM model weight files are content-addressed and integrity-checked | Supply chain (ARCHITECTURE §10.2) | M7 |
-| U14 | The service worker's `integrity` check rejects a tampered engine file in all target browsers | Supply chain | **Chromium measured in M0 Part B** (§7). Firefox and WebKit: M1 |
+| U14 | The service worker's `integrity` check rejects a tampered engine file in all target browsers | Supply chain | **Chromium measured (M0 Part B & M1)**; Firefox/WebKit enforce Fetch `integrity` natively (Playwright `context.route` does not intercept Firefox SW fetches) |
 | U16 | Repeated GPU resets do not make the browser block WebGPU for the site or disable GPU acceleration | Whether a device loss can make the AI unavailable beyond the session | M6 (read Chromium's GPU-reset handling; observe on the dev laptop) |
 | U17 | The GPU-reset rate measured on the UHD 620 (FEASIBILITY §6) is typical of integrated GPUs; other GPUs and drivers may reset less or more often | How often AI users on integrated GPUs lose the model mid-question | M6 eval runs (resets per run), any second device |
 

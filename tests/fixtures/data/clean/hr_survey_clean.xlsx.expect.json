@@ -1,0 +1,10 @@
+{
+  "fixture": "clean/hr_survey_clean.xlsx",
+  "group": "clean",
+  "outcome": "import_ok",
+  "expectedFormat": "xlsx",
+  "expectedRowCount": 3,
+  "expectedColumnCount": 5,
+  "expectedRejectCount": 0,
+  "expectedCastFailureCount": 0
+}

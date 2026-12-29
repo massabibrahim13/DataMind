@@ -1,0 +1,6 @@
+{
+  "fixture": "hostile/invalid_pdf_as_csv.csv",
+  "group": "hostile",
+  "outcome": "error",
+  "expectedErrorCode": "UNSUPPORTED_FORMAT"
+}

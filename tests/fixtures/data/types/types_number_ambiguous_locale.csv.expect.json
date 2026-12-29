@@ -1,0 +1,12 @@
+{
+  "fixture": "types/types_number_ambiguous_locale.csv",
+  "group": "types",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedDecisions": ["number_locale:factor"],
+  "resolvedDecisions": {
+    "number_locale:factor": "us"
+  },
+  "expectedRowCount": 2,
+  "expectedColumnCount": 2
+}

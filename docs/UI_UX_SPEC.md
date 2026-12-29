@@ -112,8 +112,8 @@ The identity comes from craft, not decoration. Every screen is judged on:
 
 | Role | Usage | Rule |
 |---|---|---|
-| `neutral-0…950` | Backgrounds, borders, text | Text uses 900/50. Secondary text uses 600/400. Borders use 200/800. |
-| `accent` (restrained blue) | Primary actions, focus, selection, links | One accent only |
+| `neutral-0…950` | Backgrounds, borders, text | Text uses 900/50. Secondary text uses 600/400. Borders use 200/800; interactive control borders (`--input`) meet ≥ 3:1 in both themes. |
+| `accent` (Deep Mineral Teal: `#006869` light, `#57BEBE` dark) | Primary actions, focus, selection, links | One accent only (`oklch(0.46 0.095 196)` light, `oklch(0.74 0.095 196)` dark; DECISIONS ADR-026) |
 | `info` / `warning` / `danger` / `success` | Status, issue severity, validation | Never the only signal: always paired with an icon or text |
 | `claim-*` | Claim-kind badges (observation, association, hypothesis, forecast, assumption, recommendation) | Distinguished by label and icon, with color as a secondary cue |
 
@@ -134,16 +134,17 @@ automatically (TESTING_STRATEGY §8).
 
 ### 3.3 Typography
 
-- **UI font.** Inter (OFL), self-hosted variable font, with no third-party font requests. Mono:
-  JetBrains Mono (OFL) for SQL, IDs and checksums.
-  - **Packages:** `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono` (OFL
-    fonts, MIT packaging), bundled by Vite into `dist/assets`, so `font-src 'self'` holds.
-  - Only the Latin and Latin-extended subsets are imported (≈ 100–150 KB of woff2 in total,
-    checked by the size budget).
+- **UI font.** IBM Plex Sans Variable (OFL-1.1), self-hosted variable font, with no
+  third-party font requests. Mono: JetBrains Mono Variable (OFL-1.1) for SQL, IDs and
+  checksums.
+  - **Packages:** `@fontsource-variable/ibm-plex-sans` and `@fontsource-variable/jetbrains-mono`
+    (OFL fonts, MIT packaging), bundled by Vite into `dist/assets`, so `font-src 'self'` holds.
+  - Only the Latin and Latin-extended subsets are imported (`76.67 kB` + `55.59 kB` = `132.26 kB`
+    of woff2 in total, measured in `dist/assets/`).
 - **Base size.** 14 px. Scale: 12 · 13 · 14 · 16 · 20 · 24 · 30. Line height 1.45 for body,
   1.2 for headings.
-- **Numbers.** Tabular figures (`font-variant-numeric: tabular-nums`) in tables, KPIs and axes.
-  Right-aligned in tables.
+- **Numbers.** IBM Plex Sans provides native tabular figures by default; `font-variant-numeric:
+  tabular-nums` is still applied explicitly on tables, KPIs and axes. Right-aligned in tables.
 
 ### 3.4 Spacing, shape and elevation
 

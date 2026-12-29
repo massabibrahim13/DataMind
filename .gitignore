@@ -69,6 +69,7 @@ node_modules/
 dist/
 dist-ssr/
 .vite/
+.vitest/
 *.tsbuildinfo
 *.local
 .npm/

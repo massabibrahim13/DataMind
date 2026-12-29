@@ -1,0 +1,12 @@
+{
+  "fixture": "excel/poi_1904DateWindowing.xls",
+  "group": "excel_poi",
+  "outcome": "import_ok",
+  "expectedFormat": "xls",
+  "overrides": {
+    "hasHeader": false
+  },
+  "expectedRowCount": 1,
+  "expectedColumnCount": 2,
+  "notes": "Apache POI 1904DateWindowing.xls (Apache-2.0): BIFF8 workbook with date1904=true flag."
+}

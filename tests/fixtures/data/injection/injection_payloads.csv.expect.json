@@ -1,0 +1,16 @@
+{
+  "fixture": "injection/injection_payloads.csv",
+  "group": "injection",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedRowCount": 2,
+  "expectedColumnCount": 3,
+  "sqlChecks": [
+    {
+      "sql": "SELECT count(*)::BIGINT AS c FROM stg_projected",
+      "expectedFirstRow": {
+        "c": 2
+      }
+    }
+  ]
+}

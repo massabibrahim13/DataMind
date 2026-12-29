@@ -1,0 +1,31 @@
+customer_id,account_name,segment,country,postal_code,signup_date,lifetime_spend_usd,active
+CUST-0001,Alpine Supply 01,Enterprise,US,02139,2024-02-01,1500.00,true
+CUST-0002,Boreal Supply 02,Mid-Market,CA,07030,2024-02-12,1925.50,true
+CUST-0003,Cedar Supply 03,Small Business,UK,01852,2024-02-23,2350.00,true
+CUST-0004,Harbor Supply 04,Enterprise,DE,04101,2024-03-05,2775.50,true
+CUST-0005,Prairie Supply 05,Mid-Market,JP,03801,2024-03-16,3200.00,false
+CUST-0006,Summit Supply 06,Small Business,US,06511,2024-03-27,3625.50,true
+CUST-0007,Alpine Traders 07,Enterprise,CA,08540,2024-04-07,4050.00,true
+CUST-0008,Boreal Traders 08,Mid-Market,UK,02903,2024-04-18,4475.50,true
+CUST-0009,Cedar Traders 09,Small Business,DE,05401,2024-04-29,4900.00,true
+CUST-0010,Harbor Traders 10,Enterprise,JP,01002,2024-05-10,5325.50,false
+CUST-0011,Prairie Traders 11,Mid-Market,US,94107,2024-05-21,5750.00,true
+CUST-0012,Summit Traders 12,Small Business,CA,60611,2024-06-01,6175.50,true
+CUST-0013,Alpine Works 13,Enterprise,UK,10013,2024-06-12,6600.00,true
+CUST-0014,Boreal Works 14,Mid-Market,DE,02446,2024-06-23,7025.50,true
+CUST-0015,Cedar Works 15,Small Business,JP,01970,2024-07-04,7450.00,false
+CUST-0016,Harbor Works 16,Enterprise,US,02139,2024-07-15,7875.50,true
+CUST-0017,Prairie Works 17,Mid-Market,CA,07030,2024-07-26,8300.00,true
+CUST-0018,Summit Works 18,Small Business,UK,01852,2024-08-06,8725.50,true
+CUST-0019,Alpine Goods 19,Enterprise,DE,04101,2024-08-17,9150.00,true
+CUST-0020,Boreal Goods 20,Mid-Market,JP,03801,2024-08-28,9575.50,false
+CUST-0021,Cedar Goods 21,Small Business,US,06511,2024-09-08,1500.00,true
+CUST-0022,Harbor Goods 22,Enterprise,CA,08540,2024-09-19,1925.50,true
+CUST-0023,Prairie Goods 23,Mid-Market,UK,02903,2024-09-30,2350.00,true
+CUST-0024,Summit Goods 24,Small Business,DE,05401,2024-10-11,2775.50,true
+CUST-0025,Alpine Partner 25,Enterprise,JP,01002,2024-10-22,3200.00,false
+CUST-0026,Boreal Partner 26,Mid-Market,US,94107,2024-11-02,3625.50,true
+CUST-0027,Cedar Partner 27,Small Business,CA,60611,2024-11-13,4050.00,true
+CUST-0028,Harbor Partner 28,Enterprise,UK,10013,2024-11-24,4475.50,true
+CUST-0029,Prairie Partner 29,Mid-Market,DE,02446,2024-12-05,4900.00,true
+CUST-0030,Summit Partner 30,Small Business,JP,01970,2024-12-16,5325.50,false

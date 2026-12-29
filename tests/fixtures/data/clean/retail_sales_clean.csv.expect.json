@@ -1,0 +1,21 @@
+{
+  "fixture": "clean/retail_sales_clean.csv",
+  "group": "clean",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedTier": "comfortable",
+  "expectedDecisions": [],
+  "expectedRowCount": 5,
+  "expectedColumnCount": 8,
+  "expectedRejectCount": 0,
+  "expectedCastFailureCount": 0,
+  "sqlChecks": [
+    {
+      "sql": "SELECT SUM(qty)::BIGINT AS q, ROUND(SUM(revenue), 2)::VARCHAR AS rev FROM stg_projected",
+      "expectedFirstRow": {
+        "q": 15,
+        "rev": "1710.50"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "fixture": "dialects/wide_500_cols.csv",
+  "group": "dialects",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedRowCount": 1,
+  "expectedColumnCount": 500,
+  "notes": "Verifies list_contains null normalization handles 500-column CSV cleanly in DuckDB-WASM without OOM."
+}

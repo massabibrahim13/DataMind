@@ -1,0 +1,15 @@
+{
+  "fixture": "dialects/dialect_ambiguous_header.csv",
+  "group": "dialects",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedDecisions": ["header_row"],
+  "resolvedDecisions": {
+    "header_row": "no_header"
+  },
+  "overrides": {
+    "hasHeader": false
+  },
+  "expectedRowCount": 3,
+  "expectedColumnCount": 3
+}

@@ -1,7 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { NotYetAvailable } from '@/app/page';
-import { sectionByPath } from '@/app/sections';
+import { createFileRoute, Outlet } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/library')({
-  component: () => <NotYetAvailable section={sectionByPath('/library')} />,
+  component: () => <Outlet />,
 });

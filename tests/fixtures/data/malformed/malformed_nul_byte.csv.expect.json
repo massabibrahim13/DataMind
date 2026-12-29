@@ -1,0 +1,6 @@
+{
+  "fixture": "malformed/malformed_nul_byte.csv",
+  "group": "malformed",
+  "outcome": "error",
+  "expectedErrorCode": "EMBEDDED_NUL"
+}
