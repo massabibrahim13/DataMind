@@ -96,6 +96,35 @@ describe('loadEngine', () => {
     expect(engine.fallbackReason).toBe('no service workers here');
   });
 
+  it('gives cdn-direct instantiate the combined download+compile budget so slow CDN transfers above 60 s do not abort early', async () => {
+    vi.useFakeTimers();
+    try {
+      const { platform, db } = fakePlatform({ serviceWorker: false });
+      db.instantiate = vi.fn(
+        () =>
+          new Promise<null>((resolve) => {
+            setTimeout(() => resolve(null), 85_000);
+          }),
+      );
+      const pending = loadEngine(platform);
+      await vi.advanceTimersByTimeAsync(85_000);
+      const engine = await pending;
+      expect(engine.engineSource).toBe('cdn-direct');
+
+      // Still aborts if hung past the combined 180 s budget
+      const hung = fakePlatform({ serviceWorker: false, hang: 'instantiate' });
+      const hungPromise = loadEngine(hung.platform);
+      const assertion = expect(hungPromise).rejects.toMatchObject({
+        stage: 'instantiate',
+        kind: 'timeout',
+      });
+      await vi.advanceTimersByTimeAsync(180_000);
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('opens DuckDB without lossy numeric casts and with extension signature checks on', async () => {
     const { platform, db } = fakePlatform();
     await loadEngine(platform);
