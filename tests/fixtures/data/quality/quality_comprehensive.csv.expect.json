@@ -1,0 +1,13 @@
+{
+  "fixture": "quality/quality_comprehensive.csv",
+  "group": "quality",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedTier": "comfortable",
+  "expectedDecisions": [],
+  "expectedRowCount": 26,
+  "expectedColumnCount": 9,
+  "expectedRejectCount": 0,
+  "expectedCastFailureCount": 1,
+  "notes": "Comprehensive M2 quality fixture exercising every FR-DQ-002 / FR-DQ-006 issue detector."
+}

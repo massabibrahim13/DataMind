@@ -924,6 +924,85 @@ function generateSmallCatalog(): number {
   );
   count++;
 
+  // Dedicated M2 clean baseline fixture: triggers zero quality issues (approved decision F).
+  const cleanRegions = ['North', 'South', 'East', 'West'];
+  const cleanLines = ['Hardware', 'Services', 'Supplies'];
+  const cleanBaselineRows = ['record_id,event_date,region,product_line,quantity,unit_price,is_verified'];
+  for (let i = 0; i < 24; i++) {
+    const rec = `REC-${String(i + 1).padStart(3, '0')}`;
+    const month = i < 12 ? '01' : '02';
+    const day = String((i % 12) + 5).padStart(2, '0');
+    const region = cleanRegions[i % cleanRegions.length];
+    const line = cleanLines[i % cleanLines.length];
+    const qty = 2 + (i % 6);
+    const price = (20 + (i % 5) * 4.5).toFixed(2);
+    const verified = i % 2 === 0 ? 'true' : 'false';
+    cleanBaselineRows.push(`${rec},2025-${month}-${day},${region},${line},${qty},${price},${verified}`);
+  }
+  writeFixture('quality/quality_clean_baseline.csv', `${cleanBaselineRows.join('\n')}\n`, {
+    fixture: 'quality/quality_clean_baseline.csv',
+    group: 'quality',
+    outcome: 'import_ok',
+    expectedFormat: 'csv',
+    expectedTier: 'comfortable',
+    expectedDecisions: [],
+    expectedRowCount: 24,
+    expectedColumnCount: 7,
+    expectedRejectCount: 0,
+    expectedCastFailureCount: 0,
+    notes: 'Dedicated M2 clean baseline fixture expected to produce zero quality issues.',
+  });
+  count++;
+
+  // Dedicated M2 comprehensive quality fixture covering all FR-DQ-002 / FR-DQ-006 issue types:
+  // missing values, empty row, all-null col, constant col, exact duplicate row, identifier duplicate,
+  // likely identifier (tracking_token), leading/trailing whitespace, category variants + fuzzy typo,
+  // cast failure + mixed numeric text, mixed/invalid dates, and implausible past + future dates,
+  // plus numeric IQR & MAD outliers.
+  const comprehensiveRows = [
+    'order_id,tracking_token,region,amount,numeric_text_mix,order_date,mixed_date_text,const_status,empty_notes',
+    'ORD-01,TK-9001,North,105.00,12,2025-01-05,2025-01-05,ACTIVE,',
+    'ORD-02,TK-9002,north ,110.00,15,2025-01-06,01/06/2025,ACTIVE,',
+    'ORD-02,TK-9002,north ,110.00,15,2025-01-06,01/06/2025,ACTIVE,',
+    'ORD-03,TK-9003,NORTH,112.50,18,2025-01-07,25/01/2025,ACTIVE,',
+    'ORD-04,TK-9004,Nrth,108.00,TBD,2025-01-08,2025-02-30,ACTIVE,',
+    'ORD-05,TK-9005,South,115.00,21,2025-01-09,2025-01-09,ACTIVE,',
+    'ORD-05,TK-9006,South,118.00,24,2025-01-10,10/01/2025,ACTIVE,',
+    'ORD-06,TK-9007,East,120.00,ERR_CODE,2025-01-11,2025-13-45,ACTIVE,',
+    'ORD-07,TK-9008,West,122.00,27,1880-05-01,2025-01-12,ACTIVE,',
+    'ORD-08,TK-9009,North,114.00,30,2030-06-15,06/15/2030,ACTIVE,',
+    'ORD-09,TK-9010,South,109.00,33,2025-01-13,not-a-date,ACTIVE,',
+    'ORD-10,TK-9011,East,116.00,PENDING,2025-01-14,2025-01-14,ACTIVE,',
+    'ORD-11,TK-9012,West,111.00,36,2025-01-15,2025-01-15,ACTIVE,',
+    'ORD-12,TK-9013,,113.00,39,2025-01-16,16/01/2025,ACTIVE,',
+    'ORD-13,TK-9014,North,BAD_NUM,42,2025-01-17,2025-01-17,ACTIVE,',
+    'ORD-14,TK-9015,South,117.00,45,2025-01-18,pending_date,ACTIVE,',
+    'ORD-15,TK-9016,East,119.00,HOLD,2025-01-19,2025-01-19,ACTIVE,',
+    'ORD-16,TK-9017,West,121.00,48,2025-01-20,01/20/2025,ACTIVE,',
+    'ORD-17,TK-9018,North,107.00,51,2025-01-21,21/01/2025,ACTIVE,',
+    'ORD-18,TK-9019,South,114.50,MANUAL,2025-01-22,later,ACTIVE,',
+    'ORD-19,TK-9020,East,116.50,54,2025-01-23,2025-01-23,ACTIVE,',
+    'ORD-20,TK-9021,West,118.50,57,2025-01-24,2025-01-24,ACTIVE,',
+    'ORD-21,TK-9022,North,25000.00,60,2025-01-25,2025-01-25,ACTIVE,',
+    'ORD-22,TK-9023,South,112.00,UNKNOWN,2025-01-26,unknown,ACTIVE,',
+    'ORD-23,TK-9024,East,115.50,63,2025-01-27,2025-01-27,ACTIVE,',
+    ',,,,,,,,',
+  ];
+  writeFixture('quality/quality_comprehensive.csv', `${comprehensiveRows.join('\n')}\n`, {
+    fixture: 'quality/quality_comprehensive.csv',
+    group: 'quality',
+    outcome: 'import_ok',
+    expectedFormat: 'csv',
+    expectedTier: 'comfortable',
+    expectedDecisions: [],
+    expectedRowCount: 26,
+    expectedColumnCount: 9,
+    expectedRejectCount: 0,
+    expectedCastFailureCount: 1,
+    notes: 'Comprehensive M2 quality fixture exercising every FR-DQ-002 / FR-DQ-006 issue detector.',
+  });
+  count++;
+
   // 9. Invalid and hostile
   writeFixture('hostile/invalid_empty_0b.csv', new Uint8Array(0), {
     fixture: 'hostile/invalid_empty_0b.csv',

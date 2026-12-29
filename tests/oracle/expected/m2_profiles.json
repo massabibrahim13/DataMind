@@ -1,0 +1,909 @@
+{
+  "oracleVersion": 1,
+  "asOfDate": "2026-12-29",
+  "methodAlignment": {
+    "quantiles": "linear (numpy.quantile method='linear' == DuckDB QUANTILE_CONT)",
+    "stdDev": "sample standard deviation (ddof=1 == DuckDB STDDEV_SAMP)",
+    "iqr": "p75 - p25, Tukey fences [p25 - 1.5*IQR, p75 + 1.5*IQR] when IQR > 0",
+    "mad": "median(|x - median|) with linear quantile; robust z = 0.6745 * (x - median) / mad, flag |z| > 3.5 when mad > 0",
+    "exactDuplicates": "all user columns excluding _dm_row_id and _dm_src_ref; NULL == NULL"
+  },
+  "fixtures": {
+    "quality/quality_clean_baseline.csv": {
+      "fixture": "quality/quality_clean_baseline.csv",
+      "asOfDate": "2026-12-29",
+      "summary": {
+        "totalRows": 24,
+        "totalColumns": 7,
+        "totalCells": 168,
+        "totalNullCells": 0,
+        "completenessPct": 100.0,
+        "emptyRowCount": 0,
+        "exactDuplicateRowCount": 0,
+        "exactDuplicateGroupCount": 0,
+        "exactDuplicateInvolvedRows": 0
+      },
+      "columns": {
+        "record_id": {
+          "type": "text",
+          "role": "identifier",
+          "totalRows": 24,
+          "nonNullCount": 24,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 24,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 7,
+            "maxLength": 7,
+            "avgLength": 7.0,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "event_date": {
+          "type": "date",
+          "role": "time",
+          "totalRows": 24,
+          "nonNullCount": 24,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 24,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": null,
+          "temporal": {
+            "minDate": "2025-01-05",
+            "maxDate": "2025-02-16",
+            "spanDays": 42,
+            "futureDateCount": 0,
+            "implausiblePastDateCount": 0
+          }
+        },
+        "region": {
+          "type": "text",
+          "role": "geography",
+          "totalRows": 24,
+          "nonNullCount": 24,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 4,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 4,
+            "maxLength": 5,
+            "avgLength": 4.5,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "product_line": {
+          "type": "text",
+          "role": "dimension",
+          "totalRows": 24,
+          "nonNullCount": 24,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 3,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 8,
+            "maxLength": 8,
+            "avgLength": 8.0,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "quantity": {
+          "type": "integer",
+          "role": "measure.additive",
+          "totalRows": 24,
+          "nonNullCount": 24,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 6,
+          "castFailureCount": 0,
+          "numeric": {
+            "min": "2",
+            "max": "7",
+            "sum": "108",
+            "mean": 4.5,
+            "stdDev": 1.744556751977294,
+            "p05": 2.0,
+            "p25": 3.0,
+            "median": 4.5,
+            "p75": 6.0,
+            "p95": 7.0,
+            "iqr": 3.0,
+            "mad": 1.5,
+            "iqrOutlierCount": 0,
+            "madOutlierCount": 0
+          },
+          "text": null,
+          "temporal": null
+        },
+        "unit_price": {
+          "type": "decimal",
+          "role": "measure.non_additive",
+          "totalRows": 24,
+          "nonNullCount": 24,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 5,
+          "castFailureCount": 0,
+          "numeric": {
+            "min": "20.00",
+            "max": "38.00",
+            "sum": "687.00",
+            "mean": 28.625,
+            "stdDev": 6.352421653949399,
+            "p05": 20.0,
+            "p25": 24.5,
+            "median": 29.0,
+            "p75": 33.5,
+            "p95": 38.0,
+            "iqr": 9.0,
+            "mad": 4.5,
+            "iqrOutlierCount": 0,
+            "madOutlierCount": 0
+          },
+          "text": null,
+          "temporal": null
+        },
+        "is_verified": {
+          "type": "boolean",
+          "role": "boolean",
+          "totalRows": 24,
+          "nonNullCount": 24,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 2,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": null,
+          "temporal": null
+        }
+      }
+    },
+    "quality/quality_issues.csv": {
+      "fixture": "quality/quality_issues.csv",
+      "asOfDate": "2026-12-29",
+      "summary": {
+        "totalRows": 6,
+        "totalColumns": 5,
+        "totalCells": 30,
+        "totalNullCells": 7,
+        "completenessPct": 76.66666666666667,
+        "emptyRowCount": 0,
+        "exactDuplicateRowCount": 1,
+        "exactDuplicateGroupCount": 1,
+        "exactDuplicateInvolvedRows": 2
+      },
+      "columns": {
+        "id": {
+          "type": "integer",
+          "role": "identifier",
+          "totalRows": 6,
+          "nonNullCount": 6,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 5,
+          "castFailureCount": 0,
+          "numeric": {
+            "min": "1",
+            "max": "5",
+            "sum": "17",
+            "mean": 2.8333333333333335,
+            "stdDev": 1.4719601443879744,
+            "p05": 1.25,
+            "p25": 2.0,
+            "median": 2.5,
+            "p75": 3.75,
+            "p95": 4.75,
+            "iqr": 1.75,
+            "mad": 1.0,
+            "iqrOutlierCount": 0,
+            "madOutlierCount": 0
+          },
+          "text": null,
+          "temporal": null
+        },
+        "category": {
+          "type": "text",
+          "role": "dimension",
+          "totalRows": 6,
+          "nonNullCount": 5,
+          "nullCount": 1,
+          "nullPct": 16.666666666666664,
+          "distinctCount": 4,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 4,
+            "maxLength": 6,
+            "avgLength": 5.2,
+            "leadingTrailingWhitespaceCount": 2
+          },
+          "temporal": null
+        },
+        "score": {
+          "type": "decimal",
+          "role": "measure.non_additive",
+          "totalRows": 6,
+          "nonNullCount": 6,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 5,
+          "castFailureCount": 0,
+          "numeric": {
+            "min": "10.0",
+            "max": "9999.0",
+            "sum": "10055.5",
+            "mean": 1675.9166666666667,
+            "stdDev": 4077.4615806487577,
+            "p05": 10.125,
+            "p25": 10.625,
+            "median": 11.75,
+            "p75": 12.5,
+            "p95": 7502.375,
+            "iqr": 1.875,
+            "mad": 1.0,
+            "iqrOutlierCount": 1,
+            "madOutlierCount": 1
+          },
+          "text": null,
+          "temporal": null
+        },
+        "const_col": {
+          "type": "text",
+          "role": "dimension",
+          "totalRows": 6,
+          "nonNullCount": 6,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 1,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 5,
+            "maxLength": 5,
+            "avgLength": 5.0,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "empty_col": {
+          "type": "text",
+          "role": "dimension",
+          "totalRows": 6,
+          "nonNullCount": 0,
+          "nullCount": 6,
+          "nullPct": 100.0,
+          "distinctCount": 0,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": null,
+            "maxLength": null,
+            "avgLength": null,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        }
+      }
+    },
+    "quality/quality_comprehensive.csv": {
+      "fixture": "quality/quality_comprehensive.csv",
+      "asOfDate": "2026-12-29",
+      "summary": {
+        "totalRows": 26,
+        "totalColumns": 9,
+        "totalCells": 234,
+        "totalNullCells": 36,
+        "completenessPct": 84.61538461538461,
+        "emptyRowCount": 1,
+        "exactDuplicateRowCount": 1,
+        "exactDuplicateGroupCount": 1,
+        "exactDuplicateInvolvedRows": 2
+      },
+      "columns": {
+        "order_id": {
+          "type": "text",
+          "role": "identifier",
+          "totalRows": 26,
+          "nonNullCount": 25,
+          "nullCount": 1,
+          "nullPct": 3.8461538461538463,
+          "distinctCount": 23,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 6,
+            "maxLength": 6,
+            "avgLength": 6.0,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "tracking_token": {
+          "type": "text",
+          "role": "text",
+          "totalRows": 26,
+          "nonNullCount": 25,
+          "nullCount": 1,
+          "nullPct": 3.8461538461538463,
+          "distinctCount": 24,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 7,
+            "maxLength": 7,
+            "avgLength": 7.0,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "region": {
+          "type": "text",
+          "role": "geography",
+          "totalRows": 26,
+          "nonNullCount": 24,
+          "nullCount": 2,
+          "nullPct": 7.6923076923076925,
+          "distinctCount": 7,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 4,
+            "maxLength": 6,
+            "avgLength": 4.666666666666667,
+            "leadingTrailingWhitespaceCount": 2
+          },
+          "temporal": null
+        },
+        "amount": {
+          "type": "decimal",
+          "role": "measure.additive",
+          "totalRows": 26,
+          "nonNullCount": 24,
+          "nullCount": 2,
+          "nullPct": 7.6923076923076925,
+          "distinctCount": 23,
+          "castFailureCount": 1,
+          "numeric": {
+            "min": "105.00",
+            "max": "25000.00",
+            "sum": "27624.50",
+            "mean": 1151.0208333333333,
+            "stdDev": 5079.813310672572,
+            "p05": 107.15,
+            "p25": 110.75,
+            "median": 114.75,
+            "p75": 118.125,
+            "p95": 121.85,
+            "iqr": 7.375,
+            "mad": 3.75,
+            "iqrOutlierCount": 1,
+            "madOutlierCount": 1
+          },
+          "text": null,
+          "temporal": null
+        },
+        "numeric_text_mix": {
+          "type": "text",
+          "role": "dimension",
+          "totalRows": 26,
+          "nonNullCount": 25,
+          "nullCount": 1,
+          "nullPct": 3.8461538461538463,
+          "distinctCount": 24,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 2,
+            "maxLength": 8,
+            "avgLength": 2.92,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "order_date": {
+          "type": "date",
+          "role": "time",
+          "totalRows": 26,
+          "nonNullCount": 25,
+          "nullCount": 1,
+          "nullPct": 3.8461538461538463,
+          "distinctCount": 24,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": null,
+          "temporal": {
+            "minDate": "1880-05-01",
+            "maxDate": "2030-06-15",
+            "spanDays": 54831,
+            "futureDateCount": 1,
+            "implausiblePastDateCount": 1
+          }
+        },
+        "mixed_date_text": {
+          "type": "text",
+          "role": "text",
+          "totalRows": 26,
+          "nonNullCount": 25,
+          "nullCount": 1,
+          "nullPct": 3.8461538461538463,
+          "distinctCount": 24,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 5,
+            "maxLength": 12,
+            "avgLength": 9.76,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "const_status": {
+          "type": "text",
+          "role": "dimension",
+          "totalRows": 26,
+          "nonNullCount": 25,
+          "nullCount": 1,
+          "nullPct": 3.8461538461538463,
+          "distinctCount": 1,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 6,
+            "maxLength": 6,
+            "avgLength": 6.0,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "empty_notes": {
+          "type": "text",
+          "role": "dimension",
+          "totalRows": 26,
+          "nonNullCount": 0,
+          "nullCount": 26,
+          "nullPct": 100.0,
+          "distinctCount": 0,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": null,
+            "maxLength": null,
+            "avgLength": null,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        }
+      }
+    },
+    "clean/retail_sales_clean.csv": {
+      "fixture": "clean/retail_sales_clean.csv",
+      "asOfDate": "2026-12-29",
+      "summary": {
+        "totalRows": 5,
+        "totalColumns": 8,
+        "totalCells": 40,
+        "totalNullCells": 0,
+        "completenessPct": 100.0,
+        "emptyRowCount": 0,
+        "exactDuplicateRowCount": 0,
+        "exactDuplicateGroupCount": 0,
+        "exactDuplicateInvolvedRows": 0
+      },
+      "columns": {
+        "order_id": {
+          "type": "text",
+          "role": "identifier",
+          "totalRows": 5,
+          "nonNullCount": 5,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 5,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 5,
+            "maxLength": 5,
+            "avgLength": 5.0,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "order_date": {
+          "type": "date",
+          "role": "time",
+          "totalRows": 5,
+          "nonNullCount": 5,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 5,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": null,
+          "temporal": {
+            "minDate": "2025-01-15",
+            "maxDate": "2025-01-19",
+            "spanDays": 4,
+            "futureDateCount": 0,
+            "implausiblePastDateCount": 0
+          }
+        },
+        "region": {
+          "type": "text",
+          "role": "geography",
+          "totalRows": 5,
+          "nonNullCount": 5,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 4,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 4,
+            "maxLength": 5,
+            "avgLength": 4.6,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "product": {
+          "type": "text",
+          "role": "dimension",
+          "totalRows": 5,
+          "nonNullCount": 5,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 5,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 4,
+            "maxLength": 8,
+            "avgLength": 5.6,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "qty": {
+          "type": "integer",
+          "role": "measure.additive",
+          "totalRows": 5,
+          "nonNullCount": 5,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 5,
+          "castFailureCount": 0,
+          "numeric": {
+            "min": "1",
+            "max": "5",
+            "sum": "15",
+            "mean": 3.0,
+            "stdDev": 1.5811388300841898,
+            "p05": 1.2,
+            "p25": 2.0,
+            "median": 3.0,
+            "p75": 4.0,
+            "p95": 4.8,
+            "iqr": 2.0,
+            "mad": 1.0,
+            "iqrOutlierCount": 0,
+            "madOutlierCount": 0
+          },
+          "text": null,
+          "temporal": null
+        },
+        "unit_price": {
+          "type": "decimal",
+          "role": "measure.non_additive",
+          "totalRows": 5,
+          "nonNullCount": 5,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 5,
+          "castFailureCount": 0,
+          "numeric": {
+            "min": "30.00",
+            "max": "320.50",
+            "sum": "790.50",
+            "mean": 158.1,
+            "stdDev": 127.71276365344225,
+            "p05": 32.0,
+            "p25": 40.0,
+            "median": 150.0,
+            "p75": 250.0,
+            "p95": 306.4,
+            "iqr": 210.0,
+            "mad": 110.0,
+            "iqrOutlierCount": 0,
+            "madOutlierCount": 0
+          },
+          "text": null,
+          "temporal": null
+        },
+        "revenue": {
+          "type": "decimal",
+          "role": "measure.additive",
+          "totalRows": 5,
+          "nonNullCount": 5,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 5,
+          "castFailureCount": 0,
+          "numeric": {
+            "min": "90.00",
+            "max": "600.00",
+            "sum": "1710.50",
+            "mean": 342.1,
+            "stdDev": 209.55798720163352,
+            "p05": 112.0,
+            "p25": 200.0,
+            "median": 320.5,
+            "p75": 500.0,
+            "p95": 580.0,
+            "iqr": 300.0,
+            "mad": 179.5,
+            "iqrOutlierCount": 0,
+            "madOutlierCount": 0
+          },
+          "text": null,
+          "temporal": null
+        },
+        "returned": {
+          "type": "boolean",
+          "role": "boolean",
+          "totalRows": 5,
+          "nonNullCount": 5,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 2,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": null,
+          "temporal": null
+        }
+      }
+    },
+    "samples/retail_sales_synthetic.csv": {
+      "fixture": "samples/retail_sales_synthetic.csv",
+      "asOfDate": "2026-12-29",
+      "summary": {
+        "totalRows": 40,
+        "totalColumns": 10,
+        "totalCells": 400,
+        "totalNullCells": 0,
+        "completenessPct": 100.0,
+        "emptyRowCount": 0,
+        "exactDuplicateRowCount": 0,
+        "exactDuplicateGroupCount": 0,
+        "exactDuplicateInvolvedRows": 0
+      },
+      "columns": {
+        "order_id": {
+          "type": "text",
+          "role": "identifier",
+          "totalRows": 40,
+          "nonNullCount": 40,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 40,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 8,
+            "maxLength": 8,
+            "avgLength": 8.0,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "order_date": {
+          "type": "date",
+          "role": "time",
+          "totalRows": 40,
+          "nonNullCount": 40,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 40,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": null,
+          "temporal": {
+            "minDate": "2025-01-03",
+            "maxDate": "2025-03-22",
+            "spanDays": 78,
+            "futureDateCount": 0,
+            "implausiblePastDateCount": 0
+          }
+        },
+        "region": {
+          "type": "text",
+          "role": "geography",
+          "totalRows": 40,
+          "nonNullCount": 40,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 4,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 4,
+            "maxLength": 5,
+            "avgLength": 4.5,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "category": {
+          "type": "text",
+          "role": "dimension",
+          "totalRows": 40,
+          "nonNullCount": 40,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 3,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 9,
+            "maxLength": 15,
+            "avgLength": 11.65,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "product_sku": {
+          "type": "text",
+          "role": "identifier",
+          "totalRows": 40,
+          "nonNullCount": 40,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 12,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": {
+            "minLength": 10,
+            "maxLength": 10,
+            "avgLength": 10.0,
+            "leadingTrailingWhitespaceCount": 0
+          },
+          "temporal": null
+        },
+        "units_sold": {
+          "type": "integer",
+          "role": "measure.additive",
+          "totalRows": 40,
+          "nonNullCount": 40,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 10,
+          "castFailureCount": 0,
+          "numeric": {
+            "min": "2",
+            "max": "11",
+            "sum": "260",
+            "mean": 6.5,
+            "stdDev": 2.908872369413698,
+            "p05": 2.0,
+            "p25": 4.0,
+            "median": 6.5,
+            "p75": 9.0,
+            "p95": 11.0,
+            "iqr": 5.0,
+            "mad": 2.5,
+            "iqrOutlierCount": 0,
+            "madOutlierCount": 0
+          },
+          "text": null,
+          "temporal": null
+        },
+        "unit_price_usd": {
+          "type": "decimal",
+          "role": "measure.non_additive",
+          "totalRows": 40,
+          "nonNullCount": 40,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 3,
+          "castFailureCount": 0,
+          "numeric": {
+            "min": "80.00",
+            "max": "420.00",
+            "sum": "9860.00",
+            "mean": 246.5,
+            "stdDev": 138.88844444373333,
+            "p05": 80.0,
+            "p25": 80.0,
+            "median": 240.0,
+            "p75": 420.0,
+            "p95": 420.0,
+            "iqr": 340.0,
+            "mad": 160.0,
+            "iqrOutlierCount": 0,
+            "madOutlierCount": 0
+          },
+          "text": null,
+          "temporal": null
+        },
+        "discount_rate": {
+          "type": "decimal",
+          "role": "measure.ratio",
+          "totalRows": 40,
+          "nonNullCount": 40,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 4,
+          "castFailureCount": 0,
+          "numeric": {
+            "min": "0.00",
+            "max": "0.15",
+            "sum": "3.00",
+            "mean": 0.075,
+            "stdDev": 0.05661385170722979,
+            "p05": 0.0,
+            "p25": 0.037500000000000006,
+            "median": 0.07500000000000001,
+            "p75": 0.1125,
+            "p95": 0.15,
+            "iqr": 0.075,
+            "mad": 0.049999999999999996,
+            "iqrOutlierCount": 0,
+            "madOutlierCount": 0
+          },
+          "text": null,
+          "temporal": null
+        },
+        "net_revenue_usd": {
+          "type": "decimal",
+          "role": "measure.additive",
+          "totalRows": 40,
+          "nonNullCount": 40,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 38,
+          "castFailureCount": 0,
+          "numeric": {
+            "min": "160.00",
+            "max": "4389.00",
+            "sum": "57907.00",
+            "mean": 1447.675,
+            "stdDev": 1078.4465890867384,
+            "p05": 285.0,
+            "p25": 565.0,
+            "median": 1168.5,
+            "p75": 2079.0,
+            "p95": 3262.349999999997,
+            "iqr": 1514.0,
+            "mad": 690.5,
+            "iqrOutlierCount": 1,
+            "madOutlierCount": 0
+          },
+          "text": null,
+          "temporal": null
+        },
+        "express_shipping": {
+          "type": "boolean",
+          "role": "boolean",
+          "totalRows": 40,
+          "nonNullCount": 40,
+          "nullCount": 0,
+          "nullPct": 0.0,
+          "distinctCount": 2,
+          "castFailureCount": 0,
+          "numeric": null,
+          "text": null,
+          "temporal": null
+        }
+      }
+    }
+  }
+}
