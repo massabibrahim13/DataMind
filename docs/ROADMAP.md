@@ -193,13 +193,22 @@ Not covered by the spikes, so carried as open items:
 
 - Column profiler (SQL).
 - Issue detectors (FR-DQ-002) with severity and examples.
-- Quality report view and HTML/Markdown export.
+- Quality report view and HTML/Markdown/JSON/CSV export.
 - Oracle-generated expected profiles.
 
 **Exit criteria**
 
 - Profiles match the oracle within tolerance on all fixtures.
 - Each issue type is triggered by its fixture, and the clean fixture is issue-free.
+
+**Progress (2026-12-29): implemented & verified on `feat/m2-data-quality` (details in [M2_PROFILING.md](M2_PROFILING.md))**
+
+| Step | State | Evidence |
+|---|---|---|
+| Schemas, `EvidenceRecord` v1 & Dexie v2 | **Done.** `ProfileReportSchema`, `EvidenceRecordSchema`, Dexie `v1 -> v2` migration (`profiles` + `evidence`), GC cleanup, cancellation isolation | `specs.test.ts`, `schema.test.ts`, `tests/browser/profiling.test.ts` |
+| Python oracle & M2 quality fixtures | **Done.** `tests/oracle/generate.py` (`m2_profiles.json` across 5 fixtures), `quality_clean_baseline.csv` (0 issues), `quality_comprehensive.csv` (all 15 detectors) | `tests/oracle/expected/m2_profiles.json`, `fixtures.test.ts` (`51/51`) |
+| SQL profiling engine, detectors & exporters | **Done.** `<= 25`-col batching, collision-safe hash+equality duplicate verification, auto-identifier + user composite key checks, explicit `asOfDate`, deterministic 100k stride sampling + HLL distinct on `> 1M` rows, JSON/CSV/Markdown/HTML exports | `detectors.test.ts`, `export.test.ts`, `profiler.test.ts` (`190/190` unit tests) |
+| Quality tab UI, benchmarks & verification | **Done.** Quality tab in Dataset Detail, SVG/CSS histogram ("View as table") & frequency bars, row jump to Data tab, factual summary (no arbitrary quality score), benchmarks on `100k`, `1M`, `5M` CSVs (`10.2s` / `35.1s` / `56.5s`, `< 16 MiB` heap, 0 CSP violations) | `FEASIBILITY.md` §11, `DECISIONS.md` ADR-027, `tests/e2e/quality.spec.ts` |
 
 ### M3 — Cleaning Studio and versioning
 
