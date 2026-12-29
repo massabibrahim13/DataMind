@@ -32,10 +32,14 @@ test('Overview v1 imports all 3 synthetic samples with Sample data badges, audit
   expect(a11yLight.violations).toEqual([]);
   await page.getByTestId('theme-menu').click();
   await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect(page.getByRole('menu')).toHaveCount(0);
   const a11yDark = await new AxeBuilder({ page }).analyze();
   expect(a11yDark.violations).toEqual([]);
   await page.getByTestId('theme-menu').click();
   await page.getByRole('menuitemradio', { name: 'System' }).click();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await expect(page.getByRole('menu')).toHaveCount(0);
 
   // Load all 3 synthetic samples (retail CSV = 1 ds, customers CSV = 1 ds, financials XLSX = 2 sheets sharing 1 Source)
   await page.getByTestId('load-sample-retail-sales').click();

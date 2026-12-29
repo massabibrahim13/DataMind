@@ -142,10 +142,14 @@ test('CSV import wizard, blocking decisions, sidecar log, verify/replay, persist
   // Check dark theme accessibility on Dataset Detail as well, then reset to system
   await page.getByTestId('theme-menu').click();
   await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect(page.getByRole('menu')).toHaveCount(0);
   const a11yDetailDark = await new AxeBuilder({ page }).analyze();
   expect(a11yDetailDark.violations).toEqual([]);
   await page.getByTestId('theme-menu').click();
   await page.getByRole('menuitemradio', { name: 'System' }).click();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await expect(page.getByRole('menu')).toHaveCount(0);
 
   // Check persistence across full reload + updated sidebar storage footer
   await page.reload();
