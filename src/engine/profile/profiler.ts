@@ -494,8 +494,9 @@ export async function profileRelation(params: ProfileTableParams): Promise<Profi
     // Histograms & outlier examples per active numeric column
     for (const col of activeBatch) {
       throwIfAborted(signal);
-      const base = baseByCol.get(col.name)!;
-      const q = medMap.get(col.name)!;
+      const base = baseByCol.get(col.name);
+      const q = medMap.get(col.name);
+      if (!base || !q) continue;
       const mad = madMap.get(col.name) ?? null;
 
       let histogram = buildHistogramBinsFromCounts({
@@ -709,8 +710,10 @@ export async function profileRelation(params: ProfileTableParams): Promise<Profi
 
   for (let cIdx = 0; cIdx < userCols.length; cIdx++) {
     throwIfAborted(signal);
-    const col = userCols[cIdx]!;
-    const base = baseByCol.get(col.name)!;
+    const col = userCols[cIdx];
+    if (!col) continue;
+    const base = baseByCol.get(col.name);
+    if (!base) continue;
     const textPat = textPatternByCol.get(col.name);
     const castFailures = version.castFailuresByColumn[col.name] ?? 0;
 
@@ -1081,7 +1084,8 @@ export async function profileRelation(params: ProfileTableParams): Promise<Profi
             const groupSum = variants.reduce((s, v) => s + v.cnt, 0);
             affected += groupSum;
             if (examples.length < config.maxExamplesPerIssue) {
-              const first = variants[0]!;
+              const first = variants[0];
+              if (!first) continue;
               const spellingList = variants.map((v) => `"${visualizeWhitespace(v.raw)}" (${v.cnt})`).join(', ');
               examples.push({
                 rowId: first.rowId,

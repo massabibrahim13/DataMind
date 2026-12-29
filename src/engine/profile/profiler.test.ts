@@ -143,7 +143,8 @@ describe('Dataset Quality Profiler (DuckDB-WASM integration)', () => {
       await duck.conn.query(
         `DROP TABLE IF EXISTS stg_raw; DROP TABLE IF EXISTS stg_projected; DROP TABLE IF EXISTS stg_sidecar; DROP TABLE IF EXISTS ${tableName}; DROP TABLE IF EXISTS ${sidecarTable};`,
       );
-      await duck.conn.query(buildCsvStageSql(regName, spec.dialect!, spec.columns.length));
+      if (!spec.dialect) throw new Error('Expected CSV dialect');
+      await duck.conn.query(buildCsvStageSql(regName, spec.dialect, spec.columns.length));
       const compiled = compileImportProjectionSql(spec, 'csv', detected.report.srcRefKind, false);
       for (const stmt of compiled.createProjectedStatements) {
         await duck.conn.query(stmt);
@@ -262,7 +263,8 @@ describe('Dataset Quality Profiler (DuckDB-WASM integration)', () => {
     };
 
     for (const [fixtureId, expected] of Object.entries(oracle.fixtures)) {
-      const csvPath = fileMap[fixtureId]!;
+      const csvPath = fileMap[fixtureId];
+      if (!csvPath) throw new Error(`Missing path for ${fixtureId}`);
       const tableName = `tbl_${fixtureId.replace(/[^a-z0-9]/gi, '_')}`;
       const { version, hasSidecar, sidecarTable } = await stageCsvAsVersion(csvPath, tableName);
 
@@ -300,63 +302,71 @@ describe('Dataset Quality Profiler (DuckDB-WASM integration)', () => {
       for (const [colName, expCol] of Object.entries(expected.columns)) {
         const actCol = report.columns.find((c) => c.name === colName);
         expect(actCol, `${fixtureId}.${colName}`).toBeDefined();
-        expect(actCol!.nonNullCount, `${fixtureId}.${colName} nonNull`).toBe(expCol.nonNullCount);
-        expect(actCol!.nullCount, `${fixtureId}.${colName} null`).toBe(expCol.nullCount);
-        expect(actCol!.distinctCount, `${fixtureId}.${colName} distinct`).toBe(expCol.distinctCount);
-        expect(actCol!.castFailureCount, `${fixtureId}.${colName} castFailures`).toBe(expCol.castFailureCount);
+        if (!actCol) continue;
+        expect(actCol.nonNullCount, `${fixtureId}.${colName} nonNull`).toBe(expCol.nonNullCount);
+        expect(actCol.nullCount, `${fixtureId}.${colName} null`).toBe(expCol.nullCount);
+        expect(actCol.distinctCount, `${fixtureId}.${colName} distinct`).toBe(expCol.distinctCount);
+        expect(actCol.castFailureCount, `${fixtureId}.${colName} castFailures`).toBe(expCol.castFailureCount);
 
         if (expCol.numeric) {
-          expect(actCol!.numeric, `${fixtureId}.${colName} numeric`).not.toBeNull();
-          if (expCol.numeric.min !== null) {
-            expectClose(Number(actCol!.numeric!.min), Number(expCol.numeric.min), `${fixtureId}.${colName} min`);
-            expectClose(Number(actCol!.numeric!.max), Number(expCol.numeric.max), `${fixtureId}.${colName} max`);
-          }
-          expectClose(actCol!.numeric!.mean, expCol.numeric.mean, `${fixtureId}.${colName} mean`);
-          expectClose(actCol!.numeric!.stdDev, expCol.numeric.stdDev, `${fixtureId}.${colName} stdDev`);
-          expectClose(actCol!.numeric!.p05, expCol.numeric.p05, `${fixtureId}.${colName} p05`);
-          expectClose(actCol!.numeric!.p25, expCol.numeric.p25, `${fixtureId}.${colName} p25`);
-          expectClose(actCol!.numeric!.median, expCol.numeric.median, `${fixtureId}.${colName} median`);
-          expectClose(actCol!.numeric!.p75, expCol.numeric.p75, `${fixtureId}.${colName} p75`);
-          expectClose(actCol!.numeric!.p95, expCol.numeric.p95, `${fixtureId}.${colName} p95`);
-          expectClose(actCol!.numeric!.iqr, expCol.numeric.iqr, `${fixtureId}.${colName} iqr`);
-          expectClose(actCol!.numeric!.mad, expCol.numeric.mad, `${fixtureId}.${colName} mad`);
-          if (expCol.role !== 'identifier') {
-            expect(actCol!.numeric!.outlierSummary?.iqrCount, `${fixtureId}.${colName} iqrOut`).toBe(
-              expCol.numeric.iqrOutlierCount,
-            );
-            expect(actCol!.numeric!.outlierSummary?.madCount, `${fixtureId}.${colName} madOut`).toBe(
-              expCol.numeric.madOutlierCount,
-            );
+          expect(actCol.numeric, `${fixtureId}.${colName} numeric`).not.toBeNull();
+          const num = actCol.numeric;
+          if (num) {
+            if (expCol.numeric.min !== null) {
+              expectClose(Number(num.min), Number(expCol.numeric.min), `${fixtureId}.${colName} min`);
+              expectClose(Number(num.max), Number(expCol.numeric.max), `${fixtureId}.${colName} max`);
+            }
+            expectClose(num.mean, expCol.numeric.mean, `${fixtureId}.${colName} mean`);
+            expectClose(num.stdDev, expCol.numeric.stdDev, `${fixtureId}.${colName} stdDev`);
+            expectClose(num.p05, expCol.numeric.p05, `${fixtureId}.${colName} p05`);
+            expectClose(num.p25, expCol.numeric.p25, `${fixtureId}.${colName} p25`);
+            expectClose(num.median, expCol.numeric.median, `${fixtureId}.${colName} median`);
+            expectClose(num.p75, expCol.numeric.p75, `${fixtureId}.${colName} p75`);
+            expectClose(num.p95, expCol.numeric.p95, `${fixtureId}.${colName} p95`);
+            expectClose(num.iqr, expCol.numeric.iqr, `${fixtureId}.${colName} iqr`);
+            expectClose(num.mad, expCol.numeric.mad, `${fixtureId}.${colName} mad`);
+            if (expCol.role !== 'identifier') {
+              expect(num.outlierSummary?.iqrCount, `${fixtureId}.${colName} iqrOut`).toBe(
+                expCol.numeric.iqrOutlierCount,
+              );
+              expect(num.outlierSummary?.madCount, `${fixtureId}.${colName} madOut`).toBe(
+                expCol.numeric.madOutlierCount,
+              );
+            }
           }
         } else {
-          expect(actCol!.numeric).toBeNull();
+          expect(actCol.numeric).toBeNull();
         }
 
         if (expCol.text) {
-          expect(actCol!.text, `${fixtureId}.${colName} text`).not.toBeNull();
-          expect(actCol!.text!.minLength, `${fixtureId}.${colName} minLen`).toBe(expCol.text.minLength);
-          expect(actCol!.text!.maxLength, `${fixtureId}.${colName} maxLen`).toBe(expCol.text.maxLength);
-          expectClose(actCol!.text!.avgLength, expCol.text.avgLength, `${fixtureId}.${colName} avgLen`);
-          expect(actCol!.text!.leadingTrailingWhitespaceCount, `${fixtureId}.${colName} ws`).toBe(
-            expCol.text.leadingTrailingWhitespaceCount,
-          );
+          expect(actCol.text, `${fixtureId}.${colName} text`).not.toBeNull();
+          const txt = actCol.text;
+          if (txt) {
+            expect(txt.minLength, `${fixtureId}.${colName} minLen`).toBe(expCol.text.minLength);
+            expect(txt.maxLength, `${fixtureId}.${colName} maxLen`).toBe(expCol.text.maxLength);
+            expectClose(txt.avgLength, expCol.text.avgLength, `${fixtureId}.${colName} avgLen`);
+            expect(txt.leadingTrailingWhitespaceCount, `${fixtureId}.${colName} ws`).toBe(
+              expCol.text.leadingTrailingWhitespaceCount,
+            );
+          }
         } else {
-          expect(actCol!.text).toBeNull();
+          expect(actCol.text).toBeNull();
         }
 
         if (expCol.temporal) {
-          expect(actCol!.temporal, `${fixtureId}.${colName} temporal`).not.toBeNull();
-          expect(actCol!.temporal!.minDate, `${fixtureId}.${colName} minDate`).toBe(expCol.temporal.minDate);
-          expect(actCol!.temporal!.maxDate, `${fixtureId}.${colName} maxDate`).toBe(expCol.temporal.maxDate);
-          expect(actCol!.temporal!.spanDays, `${fixtureId}.${colName} spanDays`).toBe(expCol.temporal.spanDays);
-          expect(actCol!.temporal!.futureDateCount, `${fixtureId}.${colName} future`).toBe(
-            expCol.temporal.futureDateCount,
-          );
-          expect(actCol!.temporal!.implausiblePastDateCount, `${fixtureId}.${colName} past`).toBe(
-            expCol.temporal.implausiblePastDateCount,
-          );
+          expect(actCol.temporal, `${fixtureId}.${colName} temporal`).not.toBeNull();
+          const tmp = actCol.temporal;
+          if (tmp) {
+            expect(tmp.minDate, `${fixtureId}.${colName} minDate`).toBe(expCol.temporal.minDate);
+            expect(tmp.maxDate, `${fixtureId}.${colName} maxDate`).toBe(expCol.temporal.maxDate);
+            expect(tmp.spanDays, `${fixtureId}.${colName} spanDays`).toBe(expCol.temporal.spanDays);
+            expect(tmp.futureDateCount, `${fixtureId}.${colName} future`).toBe(expCol.temporal.futureDateCount);
+            expect(tmp.implausiblePastDateCount, `${fixtureId}.${colName} past`).toBe(
+              expCol.temporal.implausiblePastDateCount,
+            );
+          }
         } else {
-          expect(actCol!.temporal).toBeNull();
+          expect(actCol.temporal).toBeNull();
         }
       }
     }
@@ -629,11 +639,12 @@ describe('Dataset Quality Profiler (DuckDB-WASM integration)', () => {
     });
 
     // Exact linear null count across all 2000 rows (20 multiples of 100)
-    const numCol = run1.report.columns.find((c) => c.name === 'grp_val')!;
-    expect(numCol.nullCount).toBe(20);
-    expect(numCol.distinctIsApproximate).toBe(true);
-    expect(numCol.distinctMethod).toBe('hll_approx');
-    expect(numCol.numeric?.quantilesAreSampled).toBe(true);
+    const numCol = run1.report.columns.find((c) => c.name === 'grp_val');
+    expect(numCol).toBeDefined();
+    expect(numCol?.nullCount).toBe(20);
+    expect(numCol?.distinctIsApproximate).toBe(true);
+    expect(numCol?.distinctMethod).toBe('hll_approx');
+    expect(numCol?.numeric?.quantilesAreSampled).toBe(true);
     expect(run1.report.sampling.mode).toBe('sampled');
     expect(run1.report.sampling.sampleSize).toBe(200);
     expect(run1.report.sampling.stride).toBe(10);
