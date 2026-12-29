@@ -87,4 +87,4 @@ Measured via `npm run bench:m2` ([`scripts/bench/m2-bench.ts`](../scripts/bench/
 | `csv_text_heavy_1m` (1M × 4, ~125-char text) | 145.58 MB | Exact full scan (1,000,000 rows) | 17,129 ms | **35,108 ms** | 11.2 MiB | `exact` (0 extra) | 0 |
 | `csv_retail_5m_x_12` (5M × 12, 60M cells) | 397.35 MB | Auto sampled (exact linear + 100k stride every 50th row + HLL distinct) | 151,402 ms | **56,540 ms** | 11.7 MiB | `exact` (0 extra) | 0 |
 
-See [FEASIBILITY.md](FEASIBILITY.md) §11 and [DECISIONS.md](DECISIONS.md) §7 for full test and verification records.
+See [FEASIBILITY.md](FEASIBILITY.md) §11 and [DECISIONS.md](DECISIONS.md) §7 for full test, browser-integration, and Cloudflare Pages preview verification records (`https://25ded9ad.datamind-analytics.pages.dev`, branch preview `https://feat-m2-data-quality.datamind-analytics.pages.dev`).
