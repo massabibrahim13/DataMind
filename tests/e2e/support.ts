@@ -63,10 +63,17 @@ export async function assertNoServerCspReports(page: Page, baseURL: string | und
   expect(reports, 'CSP reports sent to the local server (page, workers and service worker)').toEqual([]);
 }
 
+/** Internal Edge browser-chrome WebUI URLs emitted by Edge's Downloads Hub when a user saves an export file. */
+const BROWSER_DOWNLOAD_CHROME_PREFIXES = ['edge://downloads-hub/', 'edge://resources/', 'edge://fileicon/'] as const;
+
 /** Every request must go to our origin or the pinned engine path. No model host is contacted without opt-in. */
 export function assertRequestsAllowed(requests: readonly string[], origin: string): void {
   const disallowed = requests.filter(
-    (url) => !url.startsWith(`${origin}/`) && !url.startsWith(ENGINE_CDN_PREFIX) && !url.startsWith('data:'),
+    (url) =>
+      !url.startsWith(`${origin}/`) &&
+      !url.startsWith(ENGINE_CDN_PREFIX) &&
+      !url.startsWith('data:') &&
+      !BROWSER_DOWNLOAD_CHROME_PREFIXES.some((prefix) => url.startsWith(prefix)),
   );
   expect(disallowed, 'requests outside the allowed sources').toEqual([]);
 }

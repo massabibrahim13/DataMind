@@ -20,6 +20,7 @@
     "serve:dist": "node scripts/serve-dist.ts",
     "e2e": "playwright test",
     "bench": "node scripts/bench/m1-bench.ts",
+    "bench:m2": "node scripts/bench/m2-bench.ts",
     "vendor:ext": "node scripts/vendor-duckdb-ext.ts"
   },
   "dependencies": {
