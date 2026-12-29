@@ -237,6 +237,16 @@ export const DatasetQualitySummarySchema = z.object({
 });
 export type DatasetQualitySummary = z.infer<typeof DatasetQualitySummarySchema>;
 
+export const KeyCheckResultSchema = z.object({
+  columns: z.array(z.string().min(1)).min(1),
+  kind: z.enum(['auto_identifier', 'user_selected']),
+  duplicateGroupCount: z.number().int().min(0),
+  involvedRowCount: z.number().int().min(0),
+  extraDuplicateRowCount: z.number().int().min(0),
+  status: z.enum(['unique', 'duplicates_found', 'skipped_memory_guard']),
+});
+export type KeyCheckResult = z.infer<typeof KeyCheckResultSchema>;
+
 export const ProfileReportSchema = z.object({
   schemaVersion: z.literal(1),
   id: z.string().min(1),
@@ -262,6 +272,7 @@ export const ProfileReportSchema = z.object({
   summary: DatasetQualitySummarySchema,
   columns: z.array(ColumnProfileSchema),
   issues: z.array(QualityIssueSchema),
+  keyCheckResults: z.array(KeyCheckResultSchema).default([]),
   evidenceId: z.string().min(1),
   durationMs: z.number().min(0),
   createdAt: z.string().min(1),
