@@ -15,15 +15,16 @@ site with no backend and no paid services.
 
 ## Status
 
-**Active development — Milestone M1 (Ingestion, Data Library, Overview v1) built on `feat/m1-data-ingestion`.**
+**Active development: Milestone M1 merged on `main`; Milestone M2 (Dataset Quality Profiling) implemented on `feat/m2-data-quality`.**
 
 | Stage | State |
 |---|---|
 | Architecture and requirements | Approved ([docs/](docs/)) |
 | M0 Part A: feasibility spikes on real hardware | Done ([FEASIBILITY.md](docs/FEASIBILITY.md)) |
-| M0 Part B: repository, app shell, engine loader, CI, deployment | Done (live shell at <https://datamind-analytics.pages.dev>) |
-| M1: Universal CSV and Excel ingestion, Data Library, Overview v1 | Implemented on `feat/m1-data-ingestion` (PR review & Pages verification in progress) |
-| M2–M7: Profiling, Cleaning, Explorer, Dashboards, AI Advisor, Reports | Planned ([ROADMAP.md](docs/ROADMAP.md)) |
+| M0 Part B: repository, app shell, engine loader, CI, deployment | Done (live at <https://datamind-analytics.pages.dev>) |
+| M1: Universal CSV and Excel ingestion, Data Library, Overview v1 | Done (merged to `main` via PR #3) |
+| M2: Dataset Quality Profiling, reference oracle, Quality tab & exports | Implemented on `feat/m2-data-quality` ([M2_PROFILING.md](docs/M2_PROFILING.md)) |
+| M3–M7: Cleaning, Explorer, Dashboards, AI Advisor, Reports | Planned ([ROADMAP.md](docs/ROADMAP.md)) |
 
 ## Design
 
@@ -83,6 +84,7 @@ npm run e2e          # Playwright Chromium + Firefox suite with enforced _header
                      # (Chromium defaults to Edge locally; DM_BROWSER_CHANNEL=chrome uses Chrome;
                      #  DM_ENABLE_WEBKIT=1 includes WebKit; DM_BASE_URL=<url> tests a deployment)
 npm run bench        # real-browser M1 ingestion & memory benchmarks into tests/bench/results/
+npm run bench:m2     # real-browser M2 quality profiling benchmarks (100k, 1M, 5M) into tests/bench/results/
 ```
 
 ## License

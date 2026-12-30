@@ -1,0 +1,13 @@
+{
+  "fixture": "quality/quality_clean_baseline.csv",
+  "group": "quality",
+  "outcome": "import_ok",
+  "expectedFormat": "csv",
+  "expectedTier": "comfortable",
+  "expectedDecisions": [],
+  "expectedRowCount": 24,
+  "expectedColumnCount": 7,
+  "expectedRejectCount": 0,
+  "expectedCastFailureCount": 0,
+  "notes": "Dedicated M2 clean baseline fixture expected to produce zero quality issues."
+}

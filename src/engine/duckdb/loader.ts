@@ -97,10 +97,11 @@ export async function loadEngine<D extends EngineDatabase>(
   const now = options.now ?? (() => performance.now());
   const timingsMs: Partial<Record<LoadStage, number>> = {};
 
-  async function stage<T>(name: LoadStage, task: () => Promise<T>): Promise<T> {
+  async function stage<T>(name: LoadStage, task: () => Promise<T>, timeoutOverrideMs?: number): Promise<T> {
     options.onProgress?.({ stage: name, status: 'started' });
     const t0 = now();
-    const value = await runStage(name, options.timeoutsMs?.[name] ?? STAGE_TIMEOUT_MS[name], task, signal);
+    const timeoutMs = timeoutOverrideMs ?? options.timeoutsMs?.[name] ?? STAGE_TIMEOUT_MS[name];
+    const value = await runStage(name, timeoutMs, task, signal);
     const ms = Math.round(now() - t0);
     timingsMs[name] = ms;
     options.onProgress?.({ stage: name, status: 'done', ms });
@@ -115,13 +116,23 @@ export async function loadEngine<D extends EngineDatabase>(
       await stage('engine-download', () => platform.prefetchEngine(signal));
       wasmUrl = platform.wasmUrl;
     }
+    // Without a service worker (`cdn-direct`), `instantiate` performs both the CDN download and WASM
+    // compilation, so reserve the combined download + compile budget unless the caller supplied one.
+    const instantiateTimeoutMs =
+      !serviceWorker.controlled && options.timeoutsMs?.instantiate === undefined
+        ? STAGE_TIMEOUT_MS['engine-download'] + STAGE_TIMEOUT_MS.instantiate
+        : undefined;
     // Creating the worker sits inside the stage: a CSP block on the worker script must be reported as this stage.
-    const database = await stage('instantiate', async () => {
-      const created = platform.createDatabase();
-      db = created;
-      await created.instantiate(wasmUrl);
-      return created;
-    });
+    const database = await stage(
+      'instantiate',
+      async () => {
+        const created = platform.createDatabase();
+        db = created;
+        await created.instantiate(wasmUrl);
+        return created;
+      },
+      instantiateTimeoutMs,
+    );
     await stage('open', () => database.open(ENGINE_OPEN_CONFIG));
     const conn = (await stage('connect', () => database.connect())) as Awaited<ReturnType<D['connect']>>;
     const duckdbVersion = await stage('version', async () => {

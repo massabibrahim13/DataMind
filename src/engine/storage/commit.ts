@@ -1,6 +1,9 @@
 // Atomic OPFS + Dexie commit protocol, startup recovery, and reference-counted deletion
 // (ARCHITECTURE §6, DATA_INTEGRITY §1 I8 & §12, M1_PLAN §3 condition 5).
+import type { EvidenceRecord } from '../evidence/schema';
+import { migrateEvidenceRecord } from '../evidence/schema';
 import { createQuotaExceededError, isQuotaExceededError } from '../ingest/errors';
+import { migrateProfileReport, type ProfileReport } from '../profile/specs';
 import {
   type AuditRecord,
   type DataMindDB,
@@ -8,6 +11,8 @@ import {
   ensureDefaultProject,
   type ImportSpecRecord,
   type SourceRecord,
+  type StoredEvidenceRecord,
+  type StoredProfileRecord,
   type VersionRecord,
 } from './db';
 import {
@@ -44,10 +49,11 @@ export async function recoverOnStartup(
     const stale = await db.jobs.where('status').anyOf(['pending', 'running']).toArray();
     for (const job of stale) {
       interruptedJobIds.push(job.id);
+      const label = job.kind === 'profile' ? 'Quality profiling' : 'Import';
       await db.jobs.update(job.id, {
         status: 'interrupted',
         updatedAt: now,
-        errorMessage: 'Import was interrupted before it finished because the tab was closed or reloaded.',
+        errorMessage: `${label} was interrupted before it finished because the tab was closed or reloaded.`,
       });
     }
   });
@@ -179,29 +185,35 @@ export async function deleteDatasetWithGc(
   const deletedSourceIds: string[] = [];
   const retainedSourceIds: string[] = [];
 
-  await db.transaction('rw', [db.datasets, db.versions, db.steps, db.audit, db.importSpecs, db.sources], async () => {
-    await db.versions.where('datasetId').equals(datasetId).delete();
-    await db.steps.where('datasetId').equals(datasetId).delete();
-    await db.audit.where('datasetId').equals(datasetId).delete();
-    await db.datasets.delete(datasetId);
+  await db.transaction(
+    'rw',
+    [db.datasets, db.versions, db.steps, db.audit, db.profiles, db.evidence, db.importSpecs, db.sources],
+    async () => {
+      await db.versions.where('datasetId').equals(datasetId).delete();
+      await db.steps.where('datasetId').equals(datasetId).delete();
+      await db.audit.where('datasetId').equals(datasetId).delete();
+      await db.profiles.where('datasetId').equals(datasetId).delete();
+      await db.evidence.where('datasetId').equals(datasetId).delete();
+      await db.datasets.delete(datasetId);
 
-    for (const sourceId of dataset.lineage) {
-      const remainingUsers = await db.datasets.where('lineage').equals(sourceId).count();
-      if (remainingUsers === 0) {
-        await db.importSpecs.where('sourceId').equals(sourceId).delete();
-        await db.sources.delete(sourceId);
-        deletedSourceIds.push(sourceId);
-      } else {
-        // Also keep only importSpecs still referenced by remaining versions of this source.
-        const specs = await db.importSpecs.where('sourceId').equals(sourceId).toArray();
-        for (const spec of specs) {
-          const used = await db.versions.where('importSpecId').equals(spec.id).count();
-          if (used === 0) await db.importSpecs.delete(spec.id);
+      for (const sourceId of dataset.lineage) {
+        const remainingUsers = await db.datasets.where('lineage').equals(sourceId).count();
+        if (remainingUsers === 0) {
+          await db.importSpecs.where('sourceId').equals(sourceId).delete();
+          await db.sources.delete(sourceId);
+          deletedSourceIds.push(sourceId);
+        } else {
+          // Also keep only importSpecs still referenced by remaining versions of this source.
+          const specs = await db.importSpecs.where('sourceId').equals(sourceId).toArray();
+          for (const spec of specs) {
+            const used = await db.versions.where('importSpecId').equals(spec.id).count();
+            if (used === 0) await db.importSpecs.delete(spec.id);
+          }
+          retainedSourceIds.push(sourceId);
         }
-        retainedSourceIds.push(sourceId);
       }
-    }
-  });
+    },
+  );
 
   await removeOpfsEntry(root, datasetDirSegments(dataset.projectId, datasetId), true);
   for (const sourceId of deletedSourceIds) {
@@ -209,4 +221,100 @@ export async function deleteDatasetWithGc(
   }
 
   return { deletedDatasetId: datasetId, deletedSourceIds, retainedSourceIds };
+}
+
+export interface SaveCompletedProfileInput {
+  readonly report: ProfileReport;
+  readonly evidence: EvidenceRecord;
+  readonly audit?: AuditRecord;
+  readonly jobId?: string;
+}
+
+/**
+ * Atomically saves a validated, completed ProfileReport alongside its EvidenceRecord
+ * (and optional AuditRecord) in one Dexie transaction. Historical reports for the same
+ * dataset/version are preserved by distinct `report.id`. Incomplete or cancelled runs
+ * must never call this function.
+ */
+export async function saveCompletedProfileReport(
+  db: DataMindDB,
+  input: SaveCompletedProfileInput,
+): Promise<{ readonly profile: StoredProfileRecord; readonly evidence: StoredEvidenceRecord }> {
+  const validReport = migrateProfileReport(input.report);
+  const validEvidence = migrateEvidenceRecord(input.evidence);
+
+  const profileRow: StoredProfileRecord = {
+    id: validReport.id,
+    datasetId: validReport.datasetId,
+    versionId: validReport.versionId,
+    versionSeq: validReport.versionSeq,
+    rowChecksum: validReport.rowChecksum.sha256,
+    asOfDate: validReport.asOfDate,
+    createdAt: validReport.createdAt,
+    report: validReport,
+  };
+
+  const evidenceRow: StoredEvidenceRecord = {
+    id: validEvidence.id,
+    datasetId: validEvidence.dataset.datasetId,
+    versionId: validEvidence.dataset.versionId,
+    kind: validEvidence.kind,
+    createdAt: validEvidence.createdAt,
+    record: validEvidence,
+  };
+
+  try {
+    await db.transaction('rw', [db.profiles, db.evidence, db.audit, db.jobs], async () => {
+      await db.profiles.put(profileRow);
+      await db.evidence.put(evidenceRow);
+      if (input.audit) await db.audit.put(input.audit);
+      if (input.jobId) {
+        await db.jobs.update(input.jobId, {
+          status: 'completed',
+          datasetId: validReport.datasetId,
+          updatedAt: validReport.createdAt,
+        });
+      }
+    });
+    return { profile: profileRow, evidence: evidenceRow };
+  } catch (error) {
+    if (isQuotaExceededError(error)) throw createQuotaExceededError(error);
+    throw error;
+  }
+}
+
+export async function listProfilesForVersion(
+  db: DataMindDB,
+  datasetId: string,
+  versionId: string,
+): Promise<readonly StoredProfileRecord[]> {
+  const rows = await db.profiles.where('[datasetId+versionId]').equals([datasetId, versionId]).toArray();
+  return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function loadLatestProfileForVersion(
+  db: DataMindDB,
+  datasetId: string,
+  versionId: string,
+  expectedRowChecksum?: string,
+): Promise<StoredProfileRecord | null> {
+  const rows = await listProfilesForVersion(db, datasetId, versionId);
+  if (rows.length === 0) return null;
+  if (expectedRowChecksum) {
+    const matched = rows.find((r) => r.rowChecksum === expectedRowChecksum);
+    return matched ?? null;
+  }
+  return rows[0] ?? null;
+}
+
+export async function loadLatestProfilesByDataset(db: DataMindDB): Promise<ReadonlyMap<string, StoredProfileRecord>> {
+  const all = await db.profiles.toArray();
+  const byDataset = new Map<string, StoredProfileRecord>();
+  for (const row of all) {
+    const prev = byDataset.get(row.datasetId);
+    if (!prev || row.createdAt.localeCompare(prev.createdAt) > 0) {
+      byDataset.set(row.datasetId, row);
+    }
+  }
+  return byDataset;
 }

@@ -430,6 +430,43 @@
   - Zero CSP changes (`font-src 'self'`).
 - **Status:** Accepted.
 
+### ADR-027 — M2 Dataset Quality Profiling: factual metrics, lightweight SVG/CSS visuals, collision-safe duplicates, deterministic stride sampling, and Dexie v2
+- **Context.** M2 adds read-only Dataset Quality Profiling (`FR-DQ-001`..`006`) across datasets up to
+  DataMind's existing 5M-row / 60M-cell CSV and 8M-cell Excel hard limits without modifying original
+  files or adding ECharts before M4.
+- **Decision (approved by product owner, 2026-12-29).**
+  - **Visualizations:** Use lightweight, accessible SVG/CSS distributions (`CompletenessBar`,
+    `MiniHistogramSvg` with "View as table" toggle, `TopValuesBars`). Defer ECharts to M4.
+  - **No arbitrary quality score:** Present factual issue counts by severity, completeness %,
+    affected rows/columns, exact vs approximate labels, and limitations caveats.
+  - **UI location:** Integrate the Quality Report inside the existing Dataset Detail **Quality** tab
+    (`/library/$datasetId?tab=quality`), keeping `/cleaning` as `NotYetAvailable` until M3.
+  - **Large-dataset strategy (`> 1,000,000` rows in `auto` mode):** Keep linear counts, null counts,
+    min/max, mean, std dev, temporal bounds, and cast failures **exact across 100% of rows**; use
+    DuckDB `APPROX_COUNT_DISTINCT` (HyperLogLog, labelled approximate) for distinct counts; use
+    deterministic `_dm_row_id` modulo stride sampling (`((_dm_row_id - 1) % stride) = 0`, targeting
+    `~100,000` rows) for quantiles, histograms, IQR/MAD outliers, and text pattern scans; batch wide
+    tables at `<= 25` columns per SQL statement; support manual exact full-scan override with progress
+    and cancellation.
+  - **Collision-safe duplicate detection:** Exact duplicate rows (ignoring `_dm_row_id` and
+    `_dm_src_ref`) and key uniqueness checks run a two-phase SQL query: 64-bit hash prefilter followed
+    by full-column `GROUP BY` equality verification so hash collisions never create false positives.
+    Auto-uniqueness checks cover single likely-identifier columns only; composite keys require
+    explicit user selection.
+  - **Reproducibility & persistence:** Retain explicit `asOfDate` (`YYYY-MM-DD`) on every report.
+    Upgrade IndexedDB metadata to Dexie `version(2)` adding `profiles` and `evidence` tables
+    (`EvidenceRecord` v1), preserving historical completed reports per version while never persisting
+    cancelled or incomplete runs. Extend `deleteDatasetWithGc` to cascade-delete `profiles` and
+    `evidence` without altering M1 shared-`Source` reference counting.
+  - **Clean baseline fixtures & Python oracle:** Keep dedicated clean baseline fixtures
+    (`quality_clean_baseline.csv`) asserting zero issues, verified alongside a dev-only Python
+    reference oracle (`tests/oracle/generate.py`, `tests/oracle/expected/m2_profiles.json`).
+- **Consequences.**
+  - Main JS bundle remains well below the `350 KB` gzip cap (`213.45 kB` gzip; lazy Dataset Detail
+    chunk `48.94 kB` gzip) and `dist/` stays at `5.73 MiB` (`largest 2.90 MiB < 24 MiB`).
+  - Zero CSP changes and zero new runtime dependencies.
+- **Status:** Accepted.
+
 ---
 
 ## 2. Superseded decisions (from the v0.1 server-based proposal)
@@ -650,6 +687,21 @@ timings, including the service worker's fetch. This verifies U2 for the engine.
 | `csv_retail_5m` (5M × 12, 60M cells) | **Passed** after removing redundant window sort & eagerly dropping staging tables: 397.35 MB preview `12,592 ms`, import `182,950 ms`, 0 CSP violations | `npm run bench` |
 | Production `dist/` (M1 final) | `41` files, `5.60 MiB` total, largest `duckdb-ext\v1.4.3\wasm_eh\parquet.duckdb_extension.wasm` (`2.90 MiB` < `24 MiB`) | `npm run build` |
 | `U2` (Pages preview `64012caf.datamind-analytics.pages.dev`, `32407e3`) | **24 passed, 2 skipped (Chromium-only CDP/SW checks)** across Chromium (cold `9.9 s`, warm `5.1 s`) & Firefox (cold `13.8 s`, warm `5.3 s`): `_headers` CSP byte-equal, CSV/XLSX import, multi-sheet GC, synthetic samples, OPFS/IndexedDB persistence, zero CSP violations | `DM_BASE_URL=... npm run e2e` |
+
+**M2 Dataset Quality Profiling (2026-12-29)**, production build (`feat/m2-data-quality`, ADR-027):
+
+| Measurement | Value | Source |
+|---|---|---|
+| `dist/` totals (M2) | `41` files, `5.73 MiB` total; main JS `666.27 kB` (`213.41 kB` gzip <= `350 kB` NFR-PERF-002); lazy `$datasetId` chunk `185.81 kB` (`48.94 kB` gzip); largest `parquet.duckdb_extension.wasm` (`2.90 MiB` < `24 MiB`) | `npm run build` |
+| Python reference oracle parity (5 fixtures) | Exact match on counts, nulls, distincts, min/max, empty rows, exact duplicates, IQR/MAD outlier counts; `<= 1e-9` relative tolerance on mean, `STDDEV_SAMP`, linear quantiles, IQR, MAD | `src/engine/profile/profiler.test.ts` |
+| M2 benchmark: `csv_100k_x_20` (13.85 MB, exact) | Import `13,462 ms`, profile **`10,244 ms`**, main JS heap `15.8 MiB`, 0 CSP violations | `npm run bench:m2` |
+| M2 benchmark: `csv_text_heavy_1m` (145.58 MB, exact) | Import `17,129 ms`, profile **`35,108 ms`**, main JS heap `11.2 MiB`, 0 CSP violations | `npm run bench:m2` |
+| M2 benchmark: `csv_retail_5m_x_12` (397.35 MB, auto sampled + exact linear + exact hash-prefiltered dupes) | Import `151,402 ms`, profile **`56,540 ms`**, main JS heap `11.7 MiB`, 0 CSP violations | `npm run bench:m2` |
+| Node test suite (`npm test`) | `26` test files, `191/191` passed (`51/51` fixtures, `6/6` DuckDB profiler/oracle/collision/sampling/cancel, `18/18` security-policy, `15/15` loader) | `npm test` |
+| Browser integration (`npm run test:browser`) | `4` test files, `14/14` passed (Dexie `v1 -> v2` migration, OPFS Parquet immutability, historical report preservation, cancellation isolation, GC cascade) | `npm run test:browser` |
+| Local E2E (`tests/e2e/quality.spec.ts`, enforced `_headers` CSP) | Passed on Chromium (`1/1`, `1.4 m`) and Firefox (`1/1`, `29.1 s` on retry after transient jsDelivr `NetworkError`): zero CSP violations, zero disallowed requests or canary leaks, zero serious/critical axe violations (light & dark), zero horizontal overflow at `1440`/`768`/`375` px | `npx playwright test tests/e2e/quality.spec.ts` |
+| Pages preview (`https://8e672e54.datamind-analytics.pages.dev`, `3125bda`) | **26 passed, 2 skipped (Chromium-only CDP/SW checks)** across Chromium (cold `7.1 s`, warm `3.7 s`) & Firefox (cold `7.6 s`, warm `3.8 s`). Earlier `25ded9ad` run exposed a `loader.ts` timeout asymmetry on `cdn-direct` fallback (`60 s` instead of `180 s`, fixed in `3125bda` with `loader.test.ts` regression) and `6` Firefox SW `NS_ERROR_FAILURE` aborts during `82–98 s` ISP jsDelivr throttling (`sw.js` SRI buffering vs Firefox's ~60 s `FetchEvent` limit). | `DM_BASE_URL=https://8e672e54.datamind-analytics.pages.dev npm run e2e` |
+| PR #4 CI diagnosis (`52596250682`, `ubuntu-24.04`) | (1) `ci` failed in Chromium (`export-quality-csv`) and Firefox (`export-quality-html`) because `DropdownMenuContent` / `DropdownMenuSubContent` kept Radix `Presence` + `DismissableLayer` mounted for `100 ms` (`data-closed:animate-out`), so reopening the trigger within `< 90 ms` toggled `open` `false -> true -> false` (`repro-fast-click.mjs` reproduced at `10–70 ms`). Removed `data-closed:animate-out` classes in `src/ui/dropdown-menu.tsx` so close unmounts synchronously (all `10–150 ms` reopens open cleanly) and added immediate reopen regression to `quality.spec.ts`. (2) `webkit-best-effort` failed at `shell.spec.ts:36` because Linux WebKitGTK includes `<a href="#main">` in `Tab` order while Windows/macOS WebKit skips `<a>`; updated the WebKit branch to step past `skipLink` when focused while keeping Chromium/Firefox strict. | `npm run e2e` + `webkit` check |
 
 ## 8. Unverified assumptions register
 

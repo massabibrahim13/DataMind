@@ -610,3 +610,25 @@ are skipped on non-Chromium browsers because Playwright's Firefox protocol neith
 `newCDPSession` (`Page.reload({ ignoreCache })`) nor routes Service Worker background `fetch()` calls
 through `context.on('request')` / `context.route()`.
 
+## 11. M2 Dataset Quality Profiling Benchmarks (2026-12-29)
+
+Measured on headless Edge against the production `dist/` build served with enforced
+`public/_headers` (`scripts/serve-dist.ts --report-csp`), persistent profile on `D:`, local
+`node_modules/@duckdb/duckdb-wasm/dist/duckdb-eh.wasm` fulfilled through the Service Worker via
+`context.route` (verifying SRI and `engine-v1` caching; raw file:
+`tests/bench/results/2026-12-29-m2.json`, script: [`scripts/bench/m2-bench.ts`](../scripts/bench/m2-bench.ts)):
+
+| Target | Size | Profiling Mode & Sampling | Import Time | Profile Wall Time | Main JS Heap | Exact Duplicate Check | CSP Violations |
+|---|---|---|---|---|---|---|---|
+| `csv_100k_x_20` (100k × 20) | 13.85 MB | Exact full scan across all 100,000 rows | 13,462 ms | **10,244 ms** | 15.8 MiB | Exact (0 groups) | 0 |
+| `csv_text_heavy_1m` (1M text-heavy) | 145.58 MB | Exact full scan across all 1,000,000 rows | 17,129 ms | **35,108 ms** | 11.2 MiB | Exact (0 groups) | 0 |
+| `csv_retail_5m_x_12` (5M × 12, 60M cells) | 397.35 MB | Exact linear counts/ranges over 5,000,000 rows; deterministic stride sample of 100,000 rows (`(_dm_row_id - 1) % 50 = 0`) for quantiles/histograms/outliers/text patterns; HLL approximate distinct | 151,402 ms | **56,540 ms** | 11.7 MiB | Exact hash-prefiltered + equality-verified (0 groups) | 0 |
+
+**Observations:**
+
+- Main-thread JS heap remained under `16 MiB` across all three benchmarks because all aggregation,
+  quantile, duplicate, and text-pattern queries execute inside DuckDB-WASM over OPFS Parquet with
+  column queries batched at `<= 25` columns per statement.
+- The two-phase hash prefilter + full-column equality verification exact duplicate scan completed
+  on `5,000,000 × 12` rows without tripping the WebAssembly memory guard or raising any page errors.
+

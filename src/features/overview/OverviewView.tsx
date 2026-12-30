@@ -7,7 +7,8 @@ import { useEngineState } from '@/app/engine';
 import { PageHeader, Panel } from '@/app/page';
 import { SECTIONS } from '@/app/sections';
 import { STAGE_LABEL } from '@/engine/duckdb/stages';
-import type { AuditRecord, DatasetRecord, SourceRecord, VersionRecord } from '@/engine/storage/db';
+import { loadLatestProfilesByDataset } from '@/engine/storage/commit';
+import type { AuditRecord, DatasetRecord, SourceRecord, StoredProfileRecord, VersionRecord } from '@/engine/storage/db';
 import { IngestErrorCard } from '@/features/import/IngestErrorCard';
 import { SAMPLE_DATASETS, type SampleDatasetEntry, type SampleDatasetId } from '@/features/samples/sample-catalog';
 import { loadSyntheticSampleDataset } from '@/features/samples/sample-loader';
@@ -29,6 +30,7 @@ interface OverviewSnapshot {
     readonly dataset: DatasetRecord;
     readonly version?: VersionRecord;
     readonly source?: SourceRecord;
+    readonly latestProfile?: StoredProfileRecord;
   }>;
   readonly datasetById: ReadonlyMap<string, DatasetRecord>;
   readonly loadedSampleFileNames: ReadonlyMap<string, readonly DatasetRecord[]>;
@@ -74,11 +76,12 @@ export function OverviewView() {
   const loadSnapshot = useCallback(async () => {
     void datasetsCount;
     void refreshSeq;
-    const [allDatasets, versions, sources, auditRows] = await Promise.all([
+    const [allDatasets, versions, sources, auditRows, latestProfiles] = await Promise.all([
       db.datasets.orderBy('updatedAt').reverse().toArray(),
       db.versions.toArray(),
       db.sources.toArray(),
       db.audit.orderBy('at').reverse().limit(8).toArray(),
+      loadLatestProfilesByDataset(db),
     ]);
 
     const versionById = new Map(versions.map((v) => [v.id, v]));
@@ -100,10 +103,13 @@ export function OverviewView() {
       const version = versionById.get(ds.headVersionId);
       const srcId = ds.lineage[0];
       const source = srcId ? sourceById.get(srcId) : undefined;
+      const prof = latestProfiles.get(ds.id);
+      const latestProfile = prof && version && prof.versionId === version.id ? prof : undefined;
       return {
         dataset: ds,
         ...(version ? { version } : {}),
         ...(source ? { source } : {}),
+        ...(latestProfile ? { latestProfile } : {}),
       };
     });
 
@@ -207,7 +213,7 @@ export function OverviewView() {
             </p>
           ) : (
             <ul className="space-y-2" data-testid="overview-recent-datasets">
-              {snapshot.recent.map(({ dataset, version, source }) => {
+              {snapshot.recent.map(({ dataset, version, source, latestProfile }) => {
                 const isExcel =
                   source?.detectedFormat === 'xlsx' ||
                   source?.detectedFormat === 'xlsm' ||
@@ -235,6 +241,28 @@ export function OverviewView() {
                           <Badge variant="info" className="text-[11px]">
                             {dataset.sampleLabel ?? 'Sample data (synthetic)'}
                           </Badge>
+                        )}
+                        {latestProfile && (
+                          <Link
+                            to="/library/$datasetId"
+                            params={{ datasetId: dataset.id }}
+                            search={{ tab: 'quality' }}
+                            className="focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+                          >
+                            <Badge
+                              variant={
+                                latestProfile.report.summary.issueCountsBySeverity.high > 0
+                                  ? 'destructive'
+                                  : latestProfile.report.summary.totalIssues > 0
+                                    ? 'warning'
+                                    : 'success'
+                              }
+                              className="text-[11px]"
+                            >
+                              {latestProfile.report.summary.totalIssues} finding
+                              {latestProfile.report.summary.totalIssues === 1 ? '' : 's'}
+                            </Badge>
+                          </Link>
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground tabular-nums">
