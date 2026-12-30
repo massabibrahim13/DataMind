@@ -26,13 +26,16 @@ test('responsive shell, sidebar collapse, mobile drawer, keyboard focus and Over
   await waitForEngineReady(page);
 
   // Fresh-load keyboard Tab order reaches skip link then Theme button with solid 2 px outline (ADR-026).
-  // WebKit (Desktop Safari) skips <a> elements on plain Tab unless Full Keyboard Access is enabled, so on
-  // WebKit we verify plain Tab reaches the Theme button with the 2 px solid outline AND verify the skip link
-  // itself is focusable, visible on focus, and navigates focus to #main when activated.
+  // WebKit skips <a> elements on plain Tab on Windows/macOS (without Full Keyboard Access), while Linux
+  // WebKitGTK in CI includes <a> in Tab order. On WebKit, accept either 1 Tab (theme button) or 2 Tabs
+  // (skip link -> theme button), verify the 2 px solid focus outline, and verify skip link activation.
   const skipLink = page.locator('a[href="#main"]');
   const themeBtn = page.getByTestId('theme-menu');
   if (browserName === 'webkit') {
     await page.keyboard.press('Tab');
+    if (await skipLink.evaluate((el) => document.activeElement === el)) {
+      await page.keyboard.press('Tab');
+    }
     await expect(themeBtn).toBeFocused();
     const outline = await themeBtn.evaluate((el) => {
       const cs = getComputedStyle(el);

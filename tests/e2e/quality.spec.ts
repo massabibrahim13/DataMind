@@ -102,7 +102,9 @@ test('M2 Quality Profiling workflow: detectors, row jump, custom composite key, 
   await expect(page.getByTestId('quality-evidence-panel')).toBeVisible();
   await expect(page.getByTestId('quality-evidence-panel')).toContainText('datamind_dataset_quality_profile');
 
-  // 6. Export JSON, CSV, Markdown, and HTML reports and verify contents
+  // 6. Export JSON, CSV, Markdown, and HTML reports and verify contents.
+  // Regression check: trigger immediate reopen inside the former 100 ms exit-animation window to ensure
+  // closing DismissableLayer does not swallow consecutive DropdownMenuTrigger clicks.
   for (const [testId, check] of [
     [
       'export-quality-json',
@@ -139,11 +141,27 @@ test('M2 Quality Profiling workflow: detectors, row jump, custom composite key, 
       },
     ],
   ] as const) {
-    await page.getByTestId('quality-export-trigger').click();
+    const trigger = page.getByTestId('quality-export-trigger');
+    await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId(testId).click()]);
     const text = await readDownloadText(download);
     check(text);
   }
+
+  // Direct mouse reopen immediately after item selection (inside Radix's former 100 ms animate-out window)
+  const triggerBox = await page.getByTestId('quality-export-trigger').boundingBox();
+  expect(triggerBox).not.toBeNull();
+  await page.getByTestId('quality-export-trigger').click();
+  await page.getByTestId('export-quality-json').click({ force: true });
+  await page.mouse.click(
+    (triggerBox?.x ?? 0) + (triggerBox?.width ?? 0) / 2,
+    (triggerBox?.y ?? 0) + (triggerBox?.height ?? 0) / 2,
+  );
+  await expect(page.getByTestId('quality-export-trigger')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('export-quality-csv')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('quality-export-trigger')).toHaveAttribute('aria-expanded', 'false');
 
   // 7. Persistence across page reload
   await page.reload();
